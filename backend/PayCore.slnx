@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PayCore.Api/PayCore.Api.csproj" />
+    <Project Path="src/PayCore.Domain/PayCore.Domain.csproj" />
+    <Project Path="src/PayCore.Infrastructure/PayCore.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PayCore.Domain.Tests/PayCore.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
