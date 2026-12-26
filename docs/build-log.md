@@ -16,3 +16,16 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 **Understanding check:** the first walkthrough was too dense for me. I asked for project references and `Program.cs` in simpler words, then answered the questions one at a time. See `interview-notes.md`.
 
 **Note:** the `Payment` entity and its tests were written before the rules changed. They are held back for step 2, to be reviewed edge cases first.
+
+## Phase 1, step 2: payment state machine (2026-12-27)
+
+**Prompt:** "yes, explain why we need a state machine first", then "keep paise, show rupees, and write the five methods".
+
+**Proposed:** a `Payment` that guards its own state, with edge cases and tests reviewed before the methods were written.
+
+**What I changed or pushed back on:**
+- **Amounts:** I asked for rupees instead of paise. Claude compared storing paise, `decimal` rupees and `long` rupees. I chose to keep paise and show rupees, and the tests moved to a ₹2,000 payment.
+
+**Result:** 57 tests pass.
+
+**Understanding check:** I explained why Authorized and Captured are separate (a hold can be voided, with no refund needed). The two end-of-step questions were still open when I asked for the code to be pushed.

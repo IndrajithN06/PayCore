@@ -69,4 +69,4 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), A
 6. Reconciliation of settlement files
 7. Deployment and README
 
-Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2 is the `Payment` state machine: `backend/src/PayCore.Domain/Payments/` and its tests exist on disk, uncommitted and not yet reviewed; the five action methods are unwritten.
+Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2, the `Payment` state machine (`backend/src/PayCore.Domain/Payments/`), is written and tested; its two interview questions are still unanswered. Work continues on a feature branch.
