@@ -46,3 +46,19 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 **Found while implementing:** a redelivered refusal or conflicting report would have blocked a reconciled payment again. Claude added tests that failed, then fixed it.
 
 **Result:** 112 tests pass (the earlier 57, with updated calls, and 55 new).
+
+## PR3 review and scope split (2026-12-28)
+
+**Context:** PR3 was committed locally. I held the push to deal with a limitation Claude reported: conflicting capture reports are not all preserved.
+
+**Proposed:** design amendments only, no code. Claude found that reconciliation also depended on the order reports arrived in.
+
+**What I changed or pushed back on:**
+- **Money figures:** reported amounts, unresolved risk and confirmed amounts must be kept apart.
+- **Duplicates:** without provider event IDs, the same amount twice cannot be told apart, and the design must say so.
+- **Scenarios I asked about:** a higher lookup after confirmation, success after a reversal, reversal of a clean capture, over-return after a partial refund.
+- **Refunds:** I asked how `Refund` and a provider refund report avoid counting one refund twice. Claude said its addendum could not guarantee that and proposed a two-step refund.
+
+**Decision:** I moved all of Amendment 4, including two-step refunds and reversals, to PR4. PR3 stays as committed.
+
+**Known limitations left in PR3:** conflicting reports are not all kept and their order matters; releases can be resent while flagged; reversals need a flagged payment; refunds ignore reversals and have no identifier.
