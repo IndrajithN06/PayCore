@@ -20,7 +20,7 @@ public class PaymentTransitionTests
     {
         var payment = PaymentBuilder.In(Authorized);
 
-        payment.Void();
+        payment.Void(PaymentBuilder.At(1));
 
         Assert.Equal(Voided, payment.Status);
     }
@@ -32,7 +32,7 @@ public class PaymentTransitionTests
     {
         var payment = PaymentBuilder.In(from);
 
-        payment.Fail("insufficient funds");
+        payment.Fail("insufficient funds", PaymentBuilder.At(1));
 
         Assert.Equal(Failed, payment.Status);
         Assert.Equal("insufficient funds", payment.FailureReason);
@@ -45,7 +45,7 @@ public class PaymentTransitionTests
     {
         var payment = PaymentBuilder.In(Created);
 
-        Assert.Throws<ArgumentException>(() => payment.Fail(reason));
+        Assert.Throws<ArgumentException>(() => payment.Fail(reason, PaymentBuilder.At(1)));
         Assert.Equal(Created, payment.Status);
     }
 
@@ -57,7 +57,7 @@ public class PaymentTransitionTests
     {
         var payment = PaymentBuilder.In(Authorized);
 
-        payment.Capture(amount);
+        PaymentBuilder.Capture(payment, amount);
 
         Assert.Equal(Captured, payment.Status);
         Assert.Equal(amount, payment.AmountCaptured);
@@ -71,7 +71,7 @@ public class PaymentTransitionTests
     {
         var payment = PaymentBuilder.In(Authorized);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => payment.Capture(amount));
+        Assert.Throws<ArgumentOutOfRangeException>(() => payment.StartCapture(amount, PaymentBuilder.At(1)));
         Assert.Equal(Authorized, payment.Status);
         Assert.Equal(0, payment.AmountCaptured);
     }
@@ -116,7 +116,7 @@ public class PaymentTransitionTests
     public void Refund_limit_is_the_captured_amount_not_the_authorized_amount()
     {
         var payment = PaymentBuilder.In(Authorized);
-        payment.Capture(1_200_00);
+        PaymentBuilder.Capture(payment, 1_200_00);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => payment.Refund(1_200_00 + 1));
 
@@ -143,7 +143,7 @@ public class PaymentTransitionTests
         var allowed = new HashSet<(PaymentStatus, string)>
         {
             (Created, "Authorize"), (Created, "Fail"),
-            (Authorized, "Capture"), (Authorized, "Void"), (Authorized, "Fail"),
+            (Authorized, "StartCapture"), (Authorized, "Void"), (Authorized, "Fail"),
             (Captured, "Refund"),
             (PartiallyRefunded, "Refund")
         };
@@ -152,7 +152,7 @@ public class PaymentTransitionTests
 
         foreach (var status in Enum.GetValues<PaymentStatus>())
         {
-            foreach (var action in new[] { "Authorize", "Capture", "Void", "Fail", "Refund" })
+            foreach (var action in new[] { "Authorize", "StartCapture", "Void", "Fail", "Refund" })
             {
                 if (!allowed.Contains((status, action)))
                 {
@@ -181,9 +181,9 @@ public class PaymentTransitionTests
         switch (action)
         {
             case "Authorize": payment.Authorize(); break;
-            case "Capture": payment.Capture(100); break;
-            case "Void": payment.Void(); break;
-            case "Fail": payment.Fail("declined by bank"); break;
+            case "StartCapture": payment.StartCapture(100, PaymentBuilder.At(9)); break;
+            case "Void": payment.Void(PaymentBuilder.At(9)); break;
+            case "Fail": payment.Fail("declined by bank", PaymentBuilder.At(9)); break;
             case "Refund": payment.Refund(100); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }

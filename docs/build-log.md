@@ -29,3 +29,20 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 **Result:** 57 tests pass.
 
 **Understanding check:** I explained why Authorized and Captured are separate (a hold can be voided, with no refund needed). The two end-of-step questions were still open when I asked for the code to be pushed.
+
+## PR3: partial capture and authorization release (2026-12-27)
+
+**Prompt:** a design brief for partial capture with automatic release of the unused hold, design first and approval before code.
+
+**Proposed:** a separate release status, attempt histories, two-step capture, and a reconciliation step. The design took several revisions before approval.
+
+**What I changed or pushed back on:**
+- **Invariant:** captured + released + outstanding must equal authorized.
+- **Capture timeout:** leaving the payment merely `Authorized` was not enough; an unknown outcome must not be retried blindly.
+- **Release attempts:** I asked for references like capture's. Claude then recommended accepting late success from any issued reference, instead of only the current one, and I agreed.
+- **Clarifications I asked for:** retry versus resend, attempt history, what happens to a pending retry, late capture success, and two captures that both take money.
+- **Wrong amounts:** a wrong-amount capture success is recorded and flagged; a wrong-amount release still throws.
+
+**Found while implementing:** a redelivered refusal or conflicting report would have blocked a reconciled payment again. Claude added tests that failed, then fixed it.
+
+**Result:** 112 tests pass (the earlier 57, with updated calls, and 55 new).
