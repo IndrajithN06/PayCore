@@ -23,6 +23,10 @@ function toFailure<T>(error: unknown): LoadState<T> {
       return { kind: 'not-found' };
     }
 
+    if (error.status === 429) {
+      return { kind: 'error', message: 'Too many requests. Wait a minute, then try again.' };
+    }
+
     // 0 means no response at all. The dev proxy answers 5xx when the API is down.
     if (error.status === 0 || error.status >= 500) {
       return {

@@ -81,7 +81,9 @@ export class NewPayment {
               ? 'The order ID must be a UUID.'
               : error.status === 403
                 ? 'Your role cannot create payments.'
-                : 'The result is unknown. Check the list before trying again.',
+                : error.status === 429
+                  ? 'Too many requests. Nothing was created. Wait a minute, then try again.'
+                  : 'The result is unknown. Check the list before trying again.',
           );
         },
       });

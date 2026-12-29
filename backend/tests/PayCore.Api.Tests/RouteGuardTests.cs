@@ -32,6 +32,7 @@ public class RouteGuardTests(PostgresFixture db)
                 "GET /api/payments",
                 "GET /api/payments/{id:guid}",
                 "GET /health",
+                "GET /health/ready",
                 "GET /openapi/{documentName}.json",
                 "POST /api/onboarding/merchant",
                 "POST /api/payments"

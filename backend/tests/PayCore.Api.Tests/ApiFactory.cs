@@ -25,6 +25,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly string _environment;
     private readonly IPaymentStore? _store;
 
+    /// <summary>Extra settings for one test, set before the first request.</summary>
+    public Dictionary<string, string> Settings { get; } = [];
+
     public ApiFactory(
         PostgresFixture postgres,
         string environment = "Testing",
@@ -56,6 +59,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(_environment);
         builder.UseSetting("Supabase:Url", TestTokens.ProjectUrl);
         builder.UseSetting("ConnectionStrings:PayCore", Postgres.AppConnection(Database));
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IDocumentRetriever>(new TestTokens.Jwks());

@@ -68,3 +68,11 @@ Not answered yet.
 
 **Why can row level security be switched on and still not protect one merchant's data from another here?**
 Not answered yet.
+
+## P1: hardening and CI
+
+**The rate limiter is keyed by the user id from the token, or else the IP address. Why must `X-Forwarded-For` not be trusted by default?**
+Not answered yet.
+
+**Why does `/health` not check the database, while `/health/ready` does?**
+Not answered yet.

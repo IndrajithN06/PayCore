@@ -49,6 +49,17 @@ describe('API services', () => {
     expect((await states).map((s) => s.kind)).toEqual(['loading', kind]);
   });
 
+  it('asks the user to wait after too many requests', async () => {
+    const states = lastValueFrom(toLoadState(TestBed.inject(PaymentsApi).get(ID)).pipe(toArray()));
+
+    http.expectOne(`/api/payments/${ID}`).flush('', { status: 429, statusText: 'x' });
+
+    expect((await states)[1]).toEqual({
+      kind: 'error',
+      message: expect.stringContaining('Wait a minute'),
+    });
+  });
+
   it('explains a network failure', async () => {
     const states = lastValueFrom(toLoadState(TestBed.inject(PaymentsApi).get(ID)).pipe(toArray()));
 

@@ -121,3 +121,13 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 - **Scrolling:** the first attempt did not feel good on my screen, so I asked for it to follow how a product like Razorpay lays out its dashboard. It now has one top bar and one scrollbar.
 
 **Still open:** token expiry against the real project, and a security review.
+
+## P1: close the core (2026-12-30)
+
+**Prompt:** approval of roadmap revision 2 with ten decisions, and to start P1 only.
+
+**Built:** continuous integration, security headers, a request size limit, rate limiting, opt-in proxy headers, a database readiness check and a written security review.
+
+**What I decided:** demo-only access for visitors; immutable ledger; manual review for contradictory provider reports; local Docker database for development; Gemini off by default.
+
+**Result:** 112 domain, 118 API and 71 frontend tests pass. CI has not yet run on GitHub.
