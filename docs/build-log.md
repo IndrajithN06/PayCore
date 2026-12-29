@@ -62,3 +62,62 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 **Decision:** I moved all of Amendment 4, including two-step refunds and reversals, to PR4. PR3 stays as committed.
 
 **Known limitations left in PR3:** conflicting reports are not all kept and their order matters; releases can be resent while flagged; reversals need a flagged payment; refunds ignore reversals and have no identifier.
+
+## Phase API/dashboard, step 1: read endpoints (2026-12-28)
+
+**Prompt:** a plan for the API and Angular phase, reviewed and amended before approving step 1.
+
+**Proposed:** list and details endpoints over an in-memory store, Development sample data, and API integration tests.
+
+**What I changed or pushed back on (in the plan):**
+- **Dashboard totals:** no refund figure until PR4; the captured total is labelled as gross.
+- **Payment details:** no `amountRefunded` until refunds are tracked reliably.
+- **Tests and rules:** stable ordering for equal times, exact status names, and more error and boundary tests.
+- **Create:** left without idempotency for now, documented as a temporary limitation.
+
+**Result:** 29 API tests and the 112 domain tests pass.
+
+## Dashboard and payment screens, steps 2 to 6 (2026-12-28)
+
+**Prompt:** finish the API and the Angular dashboard in one cycle, integrated and runnable locally.
+
+**Proposed and built:** create and summary endpoints, three screens on the real API, tests and a browser check.
+
+**What I changed:** I replaced the step-by-step plan with a single cycle, and connected the screens to the API directly, without a mock stage.
+
+**Found while building:**
+- A malformed request returned 500 in Development; a test caught it.
+- Full ids hid table columns on desktop and phone; screenshots showed it, although the automated checks passed.
+
+**Result:** 112 domain, 51 API and 31 frontend tests pass.
+
+## Visual redesign of the dashboard (2026-12-28)
+
+**Prompt:** restyle the working Angular app as a professional fintech product, with no functional changes.
+
+**Built:** design tokens, shared component styles, a navigation shell with icons, redesigned screens, and an activity timeline on payment details that uses only recorded times.
+
+**Result:** 36 frontend tests pass. No backend code or dependencies changed.
+
+## Supabase sign-in, merchants and PostgreSQL (2026-12-29)
+
+**Prompt:** authentication, merchant isolation and database persistence in one cycle, to be deployed later with free tools.
+
+**Built:** Supabase sign-in and registration, token verification, onboarding and roles, EF Core mapping and migration, a limited database role, and tests against a real PostgreSQL.
+
+**Found while building:**
+- A test helper was compiled into the production build.
+- After a rejected session refresh, the "session ended" message never appeared; a browser run showed it.
+- A vulnerable indirect package was flagged by the build and pinned to a fixed version.
+
+**Not verified:** nothing has run against a real Supabase project. The browser runs used a local stand-in for Supabase Auth.
+
+## Real Supabase setup and layout changes (2026-12-29)
+
+**Done:** a Supabase project was configured, the migration and the API's database role applied, and two merchants created through the app. One could not see the other's payment, and the data survived an API restart.
+
+**What I changed or pushed back on:**
+- **Design:** I asked for better typography and for titles to stay on screen.
+- **Scrolling:** the first attempt did not feel good on my screen, so I asked for it to follow how a product like Razorpay lays out its dashboard. It now has one top bar and one scrollbar.
+
+**Still open:** token expiry against the real project, and a security review.

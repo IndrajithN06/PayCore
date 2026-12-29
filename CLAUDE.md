@@ -36,7 +36,7 @@ Non-goals: no real bank or card network (a mock bank simulates approve, decline 
 
 ## Stack and layout
 
-ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), Angular dashboard, Gemini API. Hosting: Render (Docker), Vercel, Neon. Public GitHub repo, with a README that explains design decisions.
+ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth (Supabase), Angular dashboard, Gemini API. Hosting, free tiers only: Render (Docker), Vercel, Supabase. Public GitHub repo, with a README that explains design decisions.
 
 - `backend/src/PayCore.Domain` — business rules. References no other project.
 - `backend/src/PayCore.Infrastructure` — database, mock bank, Gemini.
@@ -71,3 +71,5 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), A
 7. Deployment and README
 
 Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2, the `Payment` state machine (`backend/src/PayCore.Domain/Payments/`), is done. PR3 (partial capture and authorization release, ADR 0005) is implemented on `feature/phase-1`; its two interview questions are answered. The step 2 questions are still open.
+
+The read and create API, the Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008) and PostgreSQL persistence (ADR 0009) are built. No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.

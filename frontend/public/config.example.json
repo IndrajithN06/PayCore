@@ -1,0 +1,4 @@
+{
+  "supabaseUrl": "https://<project-ref>.supabase.co",
+  "supabasePublishableKey": "<sb_publishable_...>"
+}

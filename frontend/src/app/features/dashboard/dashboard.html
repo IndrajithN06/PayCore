@@ -1,0 +1,163 @@
+<h1 class="sr-only">Overview</h1>
+
+@if (state(); as current) {
+  @if (current.kind === 'loaded') {
+    <div class="meta">
+      <span class="muted">Updated {{ current.data.loadedAt | date: 'd MMM y, h:mm a' }}</span>
+      <button
+        type="button"
+        class="button"
+        [disabled]="current.refreshing === true"
+        (click)="reload()"
+      >
+        <app-icon name="refresh" [class.spin]="current.refreshing === true" />Refresh
+      </button>
+    </div>
+  }
+}
+
+@if (state(); as current) {
+  @switch (current.kind) {
+    @case ('loading') {
+      <div class="card"><app-loading label="Loading overview…" /></div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-error-panel [message]="current.message" (retry)="reload()" />
+      </div>
+    }
+    @case ('not-found') {
+      <div class="card">
+        <app-error-panel message="The overview is not available." (retry)="reload()" />
+      </div>
+    }
+    @case ('loaded') {
+      @let data = current.data;
+
+      <section class="stats" aria-label="Payment counts">
+        <div class="stat">
+          <span class="stat__label"
+            ><i class="chip chip--indigo"><app-icon name="payments" /></i>Total payments</span
+          >
+          <strong data-testid="total">{{ data.totalPayments }}</strong>
+        </div>
+        <a class="stat" routerLink="/payments" [queryParams]="{ status: 'Created' }">
+          <span class="stat__label"
+            ><i class="chip chip--slate"><app-icon name="plus" /></i>Created</span
+          >
+          <strong data-testid="created">{{ data.summary.countsByStatus.Created }}</strong>
+        </a>
+        <a class="stat" routerLink="/payments" [queryParams]="{ status: 'Authorized' }">
+          <span class="stat__label"
+            ><i class="chip chip--violet"><app-icon name="clock" /></i>Authorized</span
+          >
+          <strong data-testid="authorized">{{ data.summary.countsByStatus.Authorized }}</strong>
+        </a>
+        <a class="stat" routerLink="/payments" [queryParams]="{ status: 'Captured' }">
+          <span class="stat__label"
+            ><i class="chip chip--green"><app-icon name="check" /></i>Captured</span
+          >
+          <strong data-testid="captured">{{ data.summary.countsByStatus.Captured }}</strong>
+        </a>
+        <div class="stat" [class.stat--alert]="data.summary.needingReconciliation > 0">
+          <span class="stat__label">
+            <i class="chip chip--red"><app-icon name="alert" /></i>
+            Need reconciliation
+          </span>
+          <strong data-testid="reconciliation">{{ data.summary.needingReconciliation }}</strong>
+        </div>
+      </section>
+
+      <div class="columns">
+        <section class="volume">
+          <h2>Gross captured</h2>
+          @for (total of data.summary.totals; track total.currency) {
+            <p class="volume__figure nums" data-testid="gross">
+              {{ total.grossCaptured | money: total.currency }}
+              <span>{{ total.currency }}</span>
+            </p>
+          }
+          <p class="volume__note">
+            Confirmed captures before refunds or reversals. This is not the amount retained.
+          </p>
+        </section>
+
+        <section class="card">
+          <div class="card__header"><h2>Status distribution</h2></div>
+          <div class="card__body">
+            <div class="stack" aria-hidden="true">
+              @for (row of data.distribution; track row.status) {
+                @if (row.count > 0) {
+                  <span [class]="'tone-' + row.status" [style.flex-grow]="row.count"></span>
+                }
+              }
+            </div>
+            <ul class="legend">
+              @for (row of data.distribution; track row.status) {
+                <li>
+                  <a routerLink="/payments" [queryParams]="{ status: row.status }">
+                    <span class="legend__key" [class]="'legend__key tone-' + row.status"></span>
+                    <span class="legend__label">{{ row.label }}</span>
+                    <strong class="nums">{{ row.count }}</strong>
+                    <span class="legend__percent nums">{{ row.percent }}%</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card__header">
+          <h2>Recent payments</h2>
+          <a class="button" routerLink="/payments">
+            View all payments <app-icon name="forward" />
+          </a>
+        </div>
+
+        @if (data.recent.items.length === 0) {
+          <app-empty-state title="No payments yet" message="New payments will appear here." />
+        } @else {
+          <div class="table-wrap">
+            <table class="table--stack">
+              <thead>
+                <tr>
+                  <th class="num">Amount</th>
+                  <th>Status</th>
+                  <th>Payment</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (payment of data.recent.items; track payment.id) {
+                  <tr class="row-link" [routerLink]="['/payments', payment.id]">
+                    <td class="num amount" data-label="Amount">
+                      {{ payment.amount | money: payment.currency }}
+                    </td>
+                    <td data-label="Status">
+                      <app-status-badge [status]="payment.status" />
+                      @if (payment.captureNeedsReconciliation) {
+                        <app-status-badge status="Needs reconciliation" forceTone="danger" />
+                      }
+                    </td>
+                    <td data-label="Payment">
+                      <a
+                        class="id-link"
+                        [routerLink]="['/payments', payment.id]"
+                        [title]="payment.id"
+                        (click)="$event.stopPropagation()"
+                        >{{ payment.id | shortId }}</a
+                      >
+                    </td>
+                    <td data-label="Created">{{ payment.createdAt | date: 'd MMM y, h:mm a' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+}

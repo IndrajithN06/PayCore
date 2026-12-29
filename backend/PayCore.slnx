@@ -5,6 +5,7 @@
     <Project Path="src/PayCore.Infrastructure/PayCore.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PayCore.Api.Tests/PayCore.Api.Tests.csproj" />
     <Project Path="tests/PayCore.Domain.Tests/PayCore.Domain.Tests.csproj" />
   </Folder>
 </Solution>

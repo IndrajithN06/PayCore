@@ -1,0 +1,155 @@
+<h1 class="sr-only">Payments</h1>
+
+@if (creating()) {
+  <app-new-payment (closed)="creating.set(false)" />
+}
+
+<section class="card">
+  <div class="toolbar">
+    <label class="field">
+      Status
+      <select #status (change)="filterBy(status.value)" data-testid="status-filter">
+        <option value="" [selected]="!query().status">All statuses</option>
+        @for (option of statuses; track option) {
+          <option [value]="option" [selected]="query().status === option">
+            {{ label(option) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Per page
+      <select #size (change)="resize(size.value)" data-testid="page-size">
+        @for (option of pageSizes; track option) {
+          <option [value]="option" [selected]="query().pageSize === option">{{ option }}</option>
+        }
+      </select>
+    </label>
+    @if (query().status) {
+      <button type="button" class="button" data-testid="clear-filter" (click)="filterBy('')">
+        <app-icon name="cross" />Clear filter
+      </button>
+    }
+    @if (membership.canCreate() && !creating()) {
+      <button
+        type="button"
+        class="button button--primary toolbar__action"
+        data-testid="new-payment"
+        (click)="creating.set(true)"
+      >
+        <app-icon name="plus" />New payment
+      </button>
+    }
+  </div>
+
+  @if (state(); as current) {
+    @switch (current.kind) {
+      @case ('loading') {
+        <app-loading label="Loading payments…" />
+      }
+      @case ('error') {
+        <app-error-panel [message]="current.message" (retry)="reload()" />
+      }
+      @case ('not-found') {
+        <app-error-panel message="The payment list is not available." (retry)="reload()" />
+      }
+      @case ('loaded') {
+        @let list = current.data;
+        @let refreshing = current.refreshing === true;
+        <div class="progress" [class.progress--active]="refreshing" aria-hidden="true"></div>
+
+        @if (list.total === 0) {
+          <app-empty-state
+            title="No payments found"
+            [message]="query().status ? 'No payment has this status.' : 'No payments exist yet.'"
+          />
+        } @else if (list.items.length === 0) {
+          <app-empty-state title="This page is empty" message="There are fewer pages than that.">
+            <button type="button" class="button" (click)="goTo(1)">Go to the first page</button>
+          </app-empty-state>
+        } @else {
+          <div class="table-wrap" [class.is-refreshing]="refreshing" [attr.aria-busy]="refreshing">
+            <table class="table--stack">
+              <thead>
+                <tr>
+                  <th class="num">Amount</th>
+                  <th>Status</th>
+                  <th>Release</th>
+                  <th>Payment ID</th>
+                  <th class="wide-only">Order ID</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (payment of list.items; track payment.id) {
+                  <tr class="row-link" [routerLink]="['/payments', payment.id]">
+                    <td class="num amount" data-label="Amount">
+                      <span>
+                        {{ payment.amount | money: payment.currency }}
+                        <span class="currency">{{ payment.currency }}</span>
+                      </span>
+                    </td>
+                    <td data-label="Status">
+                      <span>
+                        <app-status-badge [status]="payment.status" />
+                        @if (payment.captureNeedsReconciliation) {
+                          <app-status-badge status="Needs reconciliation" forceTone="danger" />
+                        }
+                        @if (payment.pendingCaptureAmount > 0) {
+                          <app-status-badge status="Capture unconfirmed" forceTone="warning" />
+                        }
+                      </span>
+                    </td>
+                    <td data-label="Release">
+                      @if (payment.releaseStatus === 'None') {
+                        <span class="muted">—</span>
+                      } @else {
+                        <app-status-badge [status]="payment.releaseStatus" />
+                      }
+                    </td>
+                    <td data-label="Payment ID">
+                      <a
+                        class="id-link"
+                        [routerLink]="['/payments', payment.id]"
+                        [title]="payment.id"
+                        (click)="$event.stopPropagation()"
+                        >{{ payment.id | shortId }}</a
+                      >
+                    </td>
+                    <td class="mono wide-only" data-label="Order ID" [title]="payment.orderId">
+                      {{ payment.orderId | shortId }}
+                    </td>
+                    <td data-label="Created">{{ payment.createdAt | date: 'd MMM y, h:mm a' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <nav class="pager" aria-label="Pages">
+          <span class="muted" data-testid="total">{{ list.total }} payments</span>
+          <span class="nums">Page {{ list.page }} of {{ lastPage(list) }}</span>
+          <button
+            type="button"
+            class="button"
+            data-testid="previous"
+            [disabled]="refreshing || list.page <= 1"
+            (click)="goTo(list.page - 1)"
+          >
+            <app-icon name="back" />Previous
+          </button>
+          <button
+            type="button"
+            class="button"
+            data-testid="next"
+            [disabled]="refreshing || list.page >= lastPage(list)"
+            (click)="goTo(list.page + 1)"
+          >
+            Next<app-icon name="forward" />
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,95 @@
+// Design tokens: the only place raw colours, sizes and shadows are defined.
+:root {
+  // Brand
+  --navy-900: #0b1026;
+  --navy-800: #161d3f;
+  --navy-700: #242c56;
+  --accent: #5046e5;
+  --accent-strong: #4338ca;
+  --accent-soft: #eef0ff;
+
+  // Surfaces
+  --page: #f5f6fb;
+  --surface: #ffffff;
+  --surface-muted: #fafbfc;
+  --line: #e7e8f1;
+  --line-strong: #d3d7e0;
+
+  // Text
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #5b6476;
+  --on-navy: #b7c0d8;
+
+  // Status: foreground, background, border
+  --success: #067647;
+  --success-soft: #ecfdf3;
+  --warning: #9a5b00;
+  --warning-soft: #fff8e6;
+  --warning-line: #f5d68a;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-line: #f4b4ae;
+  --neutral: #475467;
+  --neutral-soft: #f1f3f6;
+
+  // Spacing
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  // Shape
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-lift: 0 12px 28px -12px rgb(27 32 89 / 28%), 0 2px 6px rgb(27 32 89 / 6%);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
+  --shadow: 0 1px 3px rgb(16 24 40 / 7%), 0 1px 2px rgb(16 24 40 / 4%);
+
+  // Type. Windows' and Apple's variable fonts have cuts drawn for text and for
+  // large sizes, so nothing needs to be downloaded.
+  --font:
+    'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-display:
+    'Segoe UI Variable Display', -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono: 'Cascadia Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  // Sizes grow gently with the width of the screen.
+  --text-xs: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem);
+  --text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --text-base: clamp(0.875rem, 0.84rem + 0.15vw, 0.9688rem);
+  --text-lg: clamp(1rem, 0.95rem + 0.22vw, 1.125rem);
+  --text-title: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
+  --text-figure: clamp(1.375rem, 1.1rem + 1vw, 2rem);
+  --text-hero: clamp(1.875rem, 1.35rem + 2.1vw, 3rem);
+
+  // Weights: the larger and more important, the heavier.
+  --weight-body: 400;
+  --weight-label: 550;
+  --weight-heading: 650;
+  --weight-display: 700;
+
+  --topbar: 3rem;
+  --toolbar: 3.25rem;
+}
+
+// Short windows, such as a laptop with display scaling: tighter and a little smaller,
+// so more of the data is on screen.
+@media (max-height: 50rem) {
+  :root {
+    --text-base: 0.875rem;
+    --text-lg: 1rem;
+    --text-title: 1.25rem;
+    --text-figure: 1.375rem;
+    --text-hero: 1.875rem;
+    --space-5: 0.875rem;
+    --space-6: 1.25rem;
+    --space-8: 1.5rem;
+  }
+}

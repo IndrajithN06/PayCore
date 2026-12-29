@@ -4,3 +4,34 @@ GET {{PayCore.Api_HostAddress}}/health
 Accept: application/json
 
 ###
+
+GET {{PayCore.Api_HostAddress}}/api/payments?page=1&pageSize=20
+Accept: application/json
+
+###
+
+GET {{PayCore.Api_HostAddress}}/api/payments?status=Captured
+Accept: application/json
+
+###
+
+GET {{PayCore.Api_HostAddress}}/api/dashboard/summary
+Accept: application/json
+
+###
+
+# Creates a new payment every time it is sent: there is no idempotency yet.
+POST {{PayCore.Api_HostAddress}}/api/payments
+Content-Type: application/json
+
+{ "orderId": "3f1c9a52-7b0e-4c55-9a1d-2b6f0e8c4d11", "amount": 200000, "currency": "INR" }
+
+###
+
+# Sample ids change on every start: copy one from the list response.
+@paymentId = 00000000-0000-0000-0000-000000000000
+
+GET {{PayCore.Api_HostAddress}}/api/payments/{{paymentId}}
+Accept: application/json
+
+###
