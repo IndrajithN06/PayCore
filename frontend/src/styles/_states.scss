@@ -1,0 +1,62 @@
+// Loading, empty and error views.
+.state {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 3rem var(--space-4);
+  text-align: center;
+
+  strong {
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  .button {
+    margin-top: var(--space-2);
+  }
+}
+
+.state__icon {
+  background: var(--neutral-soft);
+  border-radius: 50%;
+  color: var(--muted);
+  display: grid;
+  height: 2.75rem;
+  place-items: center;
+  width: 2.75rem;
+}
+
+.state--error .state__icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 34rem;
+  width: 100%;
+
+  span {
+    animation: pulse 1.4s ease-in-out infinite;
+    background: #e9ebf1;
+    border-radius: var(--radius-sm);
+    height: 0.875rem;
+
+    &:nth-child(2) {
+      width: 85%;
+    }
+
+    &:nth-child(3) {
+      width: 65%;
+    }
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

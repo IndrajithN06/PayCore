@@ -32,3 +32,39 @@ Not answered yet.
 
 **Why is `Status` declared with `private set`, and what could go wrong if it were public?**
 Not answered yet.
+
+## PR3: partial capture and authorization release
+
+**A capture request for ₹1,200 times out. What does the payment record at that moment, and why is calling `StartCapture` again refused?**
+> When a capture request times out, we record the attempt as unresolved because we don't know whether the provider captured the money. A timeout doesn't mean failure. Calling `StartCapture` again could create another capture while the first one may already have succeeded, resulting in a duplicate capture. We should resolve the existing attempt through provider confirmation or reconciliation before allowing another capture.
+
+Added: nothing is written at the moment of the timeout. The attempt was saved as `Pending` before the provider was called, and it stays that way.
+
+**Release attempt A is refused, you start B, then A reports success. Why do we accept it, when A's late refusal could never change B?**
+> We accept A's late success because the provider may have actually released the authorized amount, even though A previously reported refusal. A stale refusal cannot override a newer attempt, but a genuine success from any reference issued by this payment is still financially relevant. We must record that success and count the released amount only once. The system should reflect what actually happened at the provider, not just the status of the latest attempt.
+
+Added: a refusal is a fact about one attempt, while a success is a fact about the whole release. Because A contradicted itself, the domain also returns `NeedsReconciliation`.
+
+## API/dashboard step 1: read endpoints
+
+**Why is the payment store registered as a singleton but `PaymentService` as scoped, and what would happen if the store were scoped?**
+Not answered yet.
+
+**Why does the API return DTOs instead of `Payment`?**
+Not answered yet.
+
+## Dashboard and payment screens
+
+**Why does the payment list keep its filter and page in the URL rather than only in the component?**
+Not answered yet.
+
+**A payment shows a "Succeeded" capture attempt but ₹0 captured. How is that possible?**
+Not answered yet.
+
+## Sign-in, merchants and PostgreSQL
+
+**The browser sends a merchant ID with a request. Why must the API ignore it, and how does it know the merchant instead?**
+Not answered yet.
+
+**Why can row level security be switched on and still not protect one merchant's data from another here?**
+Not answered yet.

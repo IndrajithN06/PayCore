@@ -1,0 +1,171 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  // Reserve the scrollbar's space, so pages do not shift sideways when switching.
+  scrollbar-gutter: stable;
+  scrollbar-color: #c3c7da transparent;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: #d9dbff;
+}
+
+// Route changes: the old page fades out and the new one rises in. The frame stays still.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-old(page) {
+  animation: page-out 0.11s ease-in both;
+}
+
+::view-transition-new(page) {
+  animation: page-in 0.24s 0.07s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+// A filter or page change within one screen is not animated as a new page.
+.same-page::view-transition-old(page) {
+  display: none;
+}
+
+.same-page::view-transition-new(page) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-base);
+  font-weight: var(--weight-body);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-title);
+  font-weight: var(--weight-display);
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+strong {
+  font-weight: var(--weight-heading);
+}
+
+button,
+input,
+select {
+  font-family: var(--font);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --topbar: 2.75rem;
+  }
+}

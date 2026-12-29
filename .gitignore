@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 .env
+
+# Local Supabase settings for the Angular app
+frontend/public/config.json

@@ -36,7 +36,7 @@ Non-goals: no real bank or card network (a mock bank simulates approve, decline 
 
 ## Stack and layout
 
-ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), Angular dashboard, Gemini API. Hosting: Render (Docker), Vercel, Neon. Public GitHub repo, with a README that explains design decisions.
+ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth (Supabase), Angular dashboard, Gemini API. Hosting, free tiers only: Render (Docker), Vercel, Supabase. Public GitHub repo, with a README that explains design decisions.
 
 - `backend/src/PayCore.Domain` — business rules. References no other project.
 - `backend/src/PayCore.Infrastructure` — database, mock bank, Gemini.
@@ -56,6 +56,7 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), A
 - Order: what the merchant wants to charge for. Payment: an attempt to take that money.
 - States: `Created -> Authorized -> Captured`; `Authorized -> Voided`; `Created/Authorized -> Failed`; `Captured -> PartiallyRefunded -> Refunded`. A full refund may go straight from `Captured` to `Refunded`.
 - Authorize holds funds. Capture takes them, once, in full or part. Refund returns captured money.
+- Capture is two steps (start, then confirm or reject). An unused hold is released only when the provider confirms it (`ReleaseStatus`). Disputed capture reports block capture, void and fail until reconciled. See ADR 0005.
 - A bank timeout is not a failure: the outcome is unknown, so the status does not change.
 - Money is a `long` in the smallest currency unit plus a 3-letter currency code. Never `double` or `float`.
 
@@ -69,4 +70,6 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL (Neon), A
 6. Reconciliation of settlement files
 7. Deployment and README
 
-Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2, the `Payment` state machine (`backend/src/PayCore.Domain/Payments/`), is written and tested; its two interview questions are still unanswered. Work continues on a feature branch.
+Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2, the `Payment` state machine (`backend/src/PayCore.Domain/Payments/`), is done. PR3 (partial capture and authorization release, ADR 0005) is implemented on `feature/phase-1`; its two interview questions are answered. The step 2 questions are still open.
+
+The read and create API, the Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008) and PostgreSQL persistence (ADR 0009) are built. No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.

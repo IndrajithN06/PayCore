@@ -1,0 +1,47 @@
+<header class="sidebar">
+  <a class="brand" routerLink="/" aria-label="PayCore overview">
+    <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#4f46e5" />
+      <path d="M9 23V9h8.5a5 5 0 0 1 0 10H13" fill="none" stroke="#fff" stroke-width="3" />
+      <circle cx="23" cy="23" r="2.25" fill="#a5b4fc" />
+    </svg>
+    <span class="brand__name">PayCore</span>
+  </a>
+
+  <nav aria-label="Main">
+    <span class="nav-heading" aria-hidden="true">Manage</span>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      <app-icon name="overview" />
+      <span class="nav-label">Overview</span>
+    </a>
+    <a routerLink="/payments" routerLinkActive="active">
+      <app-icon name="payments" />
+      <span class="nav-label">Payments</span>
+    </a>
+  </nav>
+
+  <div class="account">
+    <div class="account__who">
+      <strong>{{ membership.merchantName() }}</strong>
+      <span>{{ auth.email() }} · {{ membership.role() }}</span>
+    </div>
+    <button type="button" class="account__out" data-testid="sign-out" (click)="auth.signOut()">
+      <app-icon name="signout" />
+      <span class="nav-label">Sign out</span>
+    </button>
+  </div>
+</header>
+
+<div class="content">
+  <div class="topbar">
+    <div class="topbar__page">
+      <span class="topbar__title">{{ page()?.heading }}</span>
+      <span class="topbar__hint">{{ page()?.hint }}</span>
+    </div>
+    <span class="topbar__merchant">{{ membership.merchantName() }}</span>
+    <span class="topbar__mode"><i></i>Test mode · no real money</span>
+  </div>
+  <main>
+    <router-outlet />
+  </main>
+</div>

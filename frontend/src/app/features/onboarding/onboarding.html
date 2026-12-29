@@ -1,0 +1,34 @@
+<app-auth-card heading="Set up your business" subheading="Payments you record belong to it.">
+  @switch (view()) {
+    @case ('loading') {
+      <app-loading label="Checking your account…" />
+    }
+    @case ('unavailable') {
+      <app-error-panel
+        message="Your account could not be checked. Check that the API is running."
+        (retry)="check()"
+      />
+    }
+    @case ('form') {
+      @if (error()) {
+        <p class="notice notice--critical" role="alert">{{ error() }}</p>
+      }
+      <form (submit)="$event.preventDefault(); submit()" novalidate>
+        <label class="input">
+          Business name
+          <input type="text" [formControl]="name" autocomplete="organization" />
+          @if (submitted() && name.invalid) {
+            <span class="input__error">Enter a name of up to 100 characters.</span>
+          }
+        </label>
+        <button type="submit" class="button button--primary" [disabled]="busy()">
+          {{ busy() ? 'Creating…' : 'Create business' }}
+        </button>
+      </form>
+    }
+  }
+  <p class="auth__switch">
+    Signed in as {{ auth.email() }}.
+    <button type="button" class="link" (click)="auth.signOut()">Sign out</button>
+  </p>
+</app-auth-card>

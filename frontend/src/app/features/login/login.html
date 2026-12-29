@@ -1,0 +1,30 @@
+<app-auth-card heading="Sign in" subheading="Manage your business's payments.">
+  @if (expired()) {
+    <p class="notice notice--warning" role="status">Your session ended. Sign in again.</p>
+  }
+  @if (error()) {
+    <p class="notice notice--critical" role="alert">{{ error() }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label class="input">
+      Email
+      <input type="email" formControlName="email" autocomplete="email" />
+      @if (submitted() && form.controls.email.invalid) {
+        <span class="input__error">Enter a valid email address.</span>
+      }
+    </label>
+    <label class="input">
+      Password
+      <input type="password" formControlName="password" autocomplete="current-password" />
+      @if (submitted() && form.controls.password.invalid) {
+        <span class="input__error">Enter your password.</span>
+      }
+    </label>
+    <button type="submit" class="button button--primary" [disabled]="busy()">
+      {{ busy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="auth__switch">New to PayCore? <a routerLink="/register">Create an account</a></p>
+</app-auth-card>

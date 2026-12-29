@@ -1,0 +1,249 @@
+:host {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.sidebar {
+  background:
+    radial-gradient(120% 45% at 0% 0%, rgb(99 102 241 / 28%), transparent 70%), var(--navy-900);
+  color: var(--on-navy);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  height: 100dvh;
+  padding: var(--space-5) var(--space-3);
+  position: sticky;
+  top: 0;
+}
+
+.brand {
+  align-items: center;
+  color: #fff;
+  display: flex;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  gap: 0.65rem;
+  letter-spacing: -0.01em;
+  padding: 0 var(--space-2);
+  text-decoration: none;
+}
+
+.brand__mark {
+  flex: none;
+  height: 1.875rem;
+  width: 1.875rem;
+}
+
+nav {
+  display: grid;
+  gap: 2px;
+
+  a {
+    align-items: center;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    display: flex;
+    font-weight: 500;
+    gap: var(--space-3);
+    padding: 0.5rem var(--space-3);
+    text-decoration: none;
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
+
+  a:hover {
+    background: var(--navy-800);
+    color: #fff;
+  }
+
+  a.active {
+    background: var(--navy-700);
+    box-shadow: inset 2px 0 0 #818cf8;
+    color: #fff;
+  }
+
+  a:focus-visible {
+    outline-color: #a5b4fc;
+  }
+}
+
+.nav-heading {
+  color: #7f8aa8;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 0 var(--space-3) var(--space-2);
+  text-transform: uppercase;
+}
+
+.account {
+  border-top: 1px solid var(--navy-700);
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-4) var(--space-2) 0;
+}
+
+.account__who {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: #fff;
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+}
+
+.account__out {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--navy-700);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: var(--space-2);
+  justify-content: center;
+  padding: 0.35rem var(--space-2);
+
+  &:hover {
+    background: var(--navy-800);
+    color: #fff;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar {
+  view-transition-name: sidebar;
+}
+
+main {
+  view-transition-name: page;
+  align-content: start;
+  display: grid;
+  margin: 0 auto;
+  max-width: 80rem;
+  min-width: 0;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+  width: 100%;
+}
+
+// Tablet: the sidebar narrows to icons. Labels stay available to screen readers.
+@media (max-width: 64rem) {
+  :host {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .brand__name,
+  .nav-label,
+  .nav-heading,
+  .account__who {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .topbar {
+    padding: 0 var(--space-5);
+  }
+
+  nav a {
+    justify-content: center;
+    padding: 0.65rem;
+  }
+
+  .account {
+    padding-inline: 0;
+  }
+
+  main {
+    padding: var(--space-6) var(--space-5) 4rem;
+  }
+}
+
+// Phone: brand on top, navigation fixed at the bottom within thumb reach.
+@media (max-width: 40rem) {
+  :host {
+    display: block;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    height: auto;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    position: static;
+  }
+
+  .brand__name {
+    clip-path: none;
+    height: auto;
+    position: static;
+    width: auto;
+  }
+
+  .account {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav {
+    background: var(--navy-900);
+    border-top: 1px solid var(--navy-700);
+    bottom: 0;
+    grid-template-columns: 1fr 1fr;
+    left: 0;
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    position: fixed;
+    right: 0;
+    z-index: 10;
+
+    a {
+      flex-direction: column;
+      font-size: 0.75rem;
+      gap: 2px;
+      padding: var(--space-1);
+    }
+
+    a.active {
+      box-shadow: none;
+    }
+  }
+
+  nav .nav-label {
+    clip-path: none;
+    height: auto;
+    position: static;
+    width: auto;
+  }
+
+  main {
+    padding: var(--space-5) var(--space-4) 6rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .topbar {
+    height: 2.75rem;
+    padding: 0 var(--space-4);
+  }
+}

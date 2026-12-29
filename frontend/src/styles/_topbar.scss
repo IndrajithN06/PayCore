@@ -1,0 +1,79 @@
+// The one bar at the top of the signed-in screens.
+.topbar {
+  align-items: center;
+  background: var(--page);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: var(--space-3);
+  height: 3.5rem;
+  justify-content: space-between;
+  padding: 0 var(--space-8);
+  position: sticky;
+  top: 0;
+  view-transition-name: topbar;
+  z-index: 5;
+}
+
+.topbar__page {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-3);
+  margin-right: auto;
+  min-width: 0;
+}
+
+.topbar__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.topbar__hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__merchant {
+  color: var(--ink-soft);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+}
+
+.topbar__mode {
+  align-items: center;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-line);
+  border-radius: 999px;
+  color: var(--warning);
+  display: inline-flex;
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.4rem;
+  padding: 0.15rem 0.7rem;
+
+  i {
+    background: currentcolor;
+    border-radius: 50%;
+    height: 0.4rem;
+    width: 0.4rem;
+  }
+}
+
+// Narrow screens: the title matters more than the description and the business name.
+@media (max-width: 64rem) {
+  .topbar__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .topbar__merchant {
+    display: none;
+  }
+}

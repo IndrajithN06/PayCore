@@ -5,7 +5,7 @@ namespace PayCore.Domain.Payments;
 /// unit of <see cref="Currency"/> (paise, cents).
 /// Status can only change through the action methods below.
 /// </summary>
-public class Payment
+public partial class Payment
 {
     private Payment(Guid orderId, long amount, string currency, DateTimeOffset createdAt)
     {
@@ -27,6 +27,9 @@ public class Payment
 
     public PaymentStatus Status { get; private set; }
 
+    /// <summary>Zero until the bank authorizes.</summary>
+    public long AmountAuthorized { get; private set; }
+
     public long AmountCaptured { get; private set; }
 
     public long AmountRefunded { get; private set; }
@@ -34,6 +37,17 @@ public class Payment
     public string? FailureReason { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    public long AmountReleased =>
+        ReleaseStatus == ReleaseStatus.Released ? AmountAuthorized - AmountCaptured : 0;
+
+    /// <summary>
+    /// Still held by the bank, as far as confirmed messages tell us. Captured,
+    /// released and outstanding always add up to <see cref="AmountAuthorized"/>.
+    /// </summary>
+    public long OutstandingAuthorization => AmountAuthorized - AmountCaptured - AmountReleased;
+
+    public long RefundableAmount => AmountCaptured - AmountRefunded;
 
     public static Payment Create(Guid orderId, long amount, string currency, DateTimeOffset createdAt)
     {
@@ -58,42 +72,40 @@ public class Payment
     {
         EnsureStatus(nameof(Authorize), PaymentStatus.Created);
 
+        AmountAuthorized = Amount;
         Status = PaymentStatus.Authorized;
     }
 
     /// <summary>
-    /// Takes the held funds, in full or part. Allowed once: whatever is not
-    /// captured now can never be captured.
+    /// Cancels the authorization. The hold counts as released only once the
+    /// provider confirms it.
     /// </summary>
-    public void Capture(long amount)
-    {
-        EnsureStatus(nameof(Capture), PaymentStatus.Authorized);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, Amount);
-
-        AmountCaptured = amount;
-        Status = PaymentStatus.Captured;
-    }
-
-    /// <summary>Releases the hold without taking any money.</summary>
-    public void Void()
+    public void Void(DateTimeOffset at)
     {
         EnsureStatus(nameof(Void), PaymentStatus.Authorized);
+        EnsureNoOpenCapture(nameof(Void));
 
         Status = PaymentStatus.Voided;
+        StartRelease(at);
     }
 
     /// <summary>
     /// Records a definite failure, such as a decline. Not for bank timeouts,
     /// where the outcome is unknown.
     /// </summary>
-    public void Fail(string reason)
+    public void Fail(string reason, DateTimeOffset at)
     {
         EnsureStatus(nameof(Fail), PaymentStatus.Created, PaymentStatus.Authorized);
+        EnsureNoOpenCapture(nameof(Fail));
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
+        var holdsMoney = Status == PaymentStatus.Authorized;
         FailureReason = reason;
         Status = PaymentStatus.Failed;
+        if (holdsMoney)
+        {
+            StartRelease(at);
+        }
     }
 
     /// <summary>Returns captured money, in one refund or several.</summary>
@@ -102,7 +114,7 @@ public class Payment
         EnsureStatus(nameof(Refund), PaymentStatus.Captured, PaymentStatus.PartiallyRefunded);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
         // Compared with what is left, because AmountRefunded + amount could overflow.
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, AmountCaptured - AmountRefunded);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, RefundableAmount);
 
         AmountRefunded += amount;
         Status = AmountRefunded == AmountCaptured

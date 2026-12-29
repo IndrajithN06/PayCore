@@ -1,0 +1,285 @@
+<p>
+  <a class="back" routerLink="/payments"><app-icon name="back" />Back to payments</a>
+</p>
+
+@if (state(); as current) {
+  @switch (current.kind) {
+    @case ('loading') {
+      <div class="card"><app-loading label="Loading payment…" /></div>
+    }
+    @case ('error') {
+      <div class="card">
+        <app-error-panel [message]="current.message" (retry)="reload()" />
+      </div>
+    }
+    @case ('not-found') {
+      <div class="card">
+        <app-empty-state
+          title="Payment not found"
+          message="There is no payment with this ID in your business."
+        />
+      </div>
+    }
+    @case ('loaded') {
+      @let payment = current.data;
+
+      <div class="pinned">
+        <header class="summary">
+          <div class="summary__amount">
+            <h1 class="nums">
+              {{ payment.amount | money: payment.currency }}
+              <span>{{ payment.currency }}</span>
+            </h1>
+            <span class="summary__badges">
+              <app-status-badge [status]="payment.status" />
+              @if (payment.releaseStatus !== 'None') {
+                <app-status-badge
+                  [status]="'Release ' + label(payment.releaseStatus).toLowerCase()"
+                  [forceTone]="
+                    payment.releaseStatus === 'Released'
+                      ? 'success'
+                      : payment.releaseStatus === 'Pending'
+                        ? 'warning'
+                        : 'danger'
+                  "
+                />
+              }
+            </span>
+          </div>
+          <p class="summary__id">
+            <span class="mono">{{ payment.id }}</span>
+            <app-copy-button [value]="payment.id" label="payment ID" />
+          </p>
+        </header>
+
+        @if (payment.captureNeedsReconciliation) {
+          <div class="notice notice--critical" role="alert">
+            <app-icon name="alert" />
+            <div>
+              <strong>Reconciliation required.</strong>
+              <span class="notice__more"
+                >The provider's reports about this capture disagree. The figures below show only
+                what has been confirmed, and may not match what the provider did.</span
+              >
+            </div>
+          </div>
+        }
+      </div>
+      @if (payment.pendingCaptureAmount > 0) {
+        <div class="notice notice--warning">
+          <app-icon name="clock" />
+          <div>
+            <strong>Capture outcome unconfirmed.</strong>
+            A capture of {{ payment.pendingCaptureAmount | money: payment.currency }} was started
+            and no result is recorded yet. It has neither succeeded nor failed as far as we know.
+          </div>
+        </div>
+      }
+      @if (payment.releaseStatus === 'Pending') {
+        <div class="notice notice--warning">
+          <app-icon name="clock" />
+          <div>
+            <strong>Release awaiting confirmation.</strong>
+            The unused authorization is still counted as outstanding.
+          </div>
+        </div>
+      }
+      @if (payment.releaseStatus === 'Failed') {
+        <div class="notice notice--warning">
+          <app-icon name="alert" />
+          <div>
+            <strong>Release refused.</strong>
+            The unused authorization is still outstanding.
+            {{ payment.releaseFailureReason }}
+          </div>
+        </div>
+      }
+      @if (payment.failureReason) {
+        <div class="notice notice--critical">
+          <app-icon name="cross" />
+          <div><strong>Payment failed.</strong> {{ payment.failureReason }}</div>
+        </div>
+      }
+
+      <section class="card money" [class.money--disputed]="payment.captureNeedsReconciliation">
+        <div class="card__header">
+          <h2>Confirmed amounts</h2>
+          @if (payment.captureNeedsReconciliation) {
+            <app-status-badge status="Under review" forceTone="danger" />
+          }
+        </div>
+        <dl class="figures">
+          <div>
+            <dt>Authorized</dt>
+            <dd data-testid="authorized">
+              {{ payment.amountAuthorized | money: payment.currency }}
+            </dd>
+          </div>
+          <div>
+            <dt><i class="key key--captured"></i>Captured (gross)</dt>
+            <dd data-testid="captured">{{ payment.amountCaptured | money: payment.currency }}</dd>
+          </div>
+          <div>
+            <dt><i class="key key--released"></i>Released</dt>
+            <dd data-testid="released">{{ payment.amountReleased | money: payment.currency }}</dd>
+          </div>
+          <div>
+            <dt><i class="key key--outstanding"></i>Outstanding authorization</dt>
+            <dd data-testid="outstanding">
+              {{ payment.outstandingAuthorization | money: payment.currency }}
+            </dd>
+          </div>
+        </dl>
+        <div class="bar" aria-hidden="true">
+          <span
+            class="key--captured"
+            [style.width.%]="share(payment.amountCaptured, payment.amountAuthorized)"
+          ></span>
+          <span
+            class="key--released"
+            [style.width.%]="share(payment.amountReleased, payment.amountAuthorized)"
+          ></span>
+          <span
+            class="key--outstanding"
+            [style.width.%]="share(payment.outstandingAuthorization, payment.amountAuthorized)"
+          ></span>
+        </div>
+        <p class="footnote">
+          Based on confirmed records, not a live bank balance.
+          @if (payment.status === 'Refunded' || payment.status === 'PartiallyRefunded') {
+            Refunded amounts are not shown yet.
+          }
+        </p>
+      </section>
+
+      <div class="layout">
+        <div class="layout__main">
+          <section class="card">
+            <div class="card__header"><h2>Capture attempts</h2></div>
+            @if (payment.captureNeedsReconciliation) {
+              <p class="card__note">
+                "Succeeded" is what the provider reported. It is not counted as captured until the
+                disagreement is reconciled.
+              </p>
+            }
+            @if (payment.captureAttempts.length === 0) {
+              <p class="card__body muted">No capture has been attempted.</p>
+            } @else {
+              <div class="table-wrap">
+                <table class="table--stack">
+                  <thead>
+                    <tr>
+                      <th class="num">Amount</th>
+                      <th>Provider</th>
+                      <th>In our records</th>
+                      <th>Result recorded</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (attempt of payment.captureAttempts; track $index) {
+                      @let outcome = captureOutcome(payment, attempt);
+                      <tr>
+                        <td class="num amount" data-label="Amount">
+                          {{ attempt.amount | money: payment.currency }}
+                        </td>
+                        <td data-label="Provider">
+                          <app-status-badge [status]="attempt.status" />
+                        </td>
+                        <td
+                          data-label="In our records"
+                          [class]="'outcome outcome--' + outcome.tone"
+                        >
+                          {{ outcome.label }}
+                        </td>
+                        <td data-label="Result recorded">
+                          {{ (attempt.resolvedAt | date: 'd MMM, h:mm:ss a') ?? '—' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <section class="card">
+            <div class="card__header"><h2>Release attempts</h2></div>
+            @if (payment.releaseAttempts.length === 0) {
+              <p class="card__body muted">No release has been needed.</p>
+            } @else {
+              <div class="table-wrap">
+                <table class="table--stack">
+                  <thead>
+                    <tr>
+                      <th>Provider</th>
+                      <th>In our records</th>
+                      <th>Started</th>
+                      <th>Result recorded</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (attempt of payment.releaseAttempts; track $index) {
+                      @let outcome = releaseOutcome(attempt);
+                      <tr>
+                        <td data-label="Provider">
+                          <app-status-badge [status]="attempt.status" />
+                        </td>
+                        <td
+                          data-label="In our records"
+                          [class]="'outcome outcome--' + outcome.tone"
+                        >
+                          {{ outcome.label }}
+                        </td>
+                        <td data-label="Started">
+                          {{ attempt.startedAt | date: 'd MMM, h:mm:ss a' }}
+                        </td>
+                        <td data-label="Result recorded">
+                          {{ (attempt.resolvedAt | date: 'd MMM, h:mm:ss a') ?? '—' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="layout__side">
+          <section class="card">
+            <div class="card__header"><h2>Details</h2></div>
+            <dl class="facts">
+              <dt>Order ID</dt>
+              <dd class="with-copy">
+                <span class="mono">{{ payment.orderId }}</span>
+                <app-copy-button [value]="payment.orderId" label="order ID" />
+              </dd>
+              <dt>Amount requested</dt>
+              <dd class="nums">{{ payment.amount | money: payment.currency }}</dd>
+              <dt>Currency</dt>
+              <dd>{{ payment.currency }}</dd>
+              <dt>Created</dt>
+              <dd>{{ payment.createdAt | date: 'd MMM y, h:mm:ss a' }}</dd>
+            </dl>
+          </section>
+
+          <section class="card">
+            <div class="card__header"><h2>Activity</h2></div>
+            <ol class="timeline">
+              @for (event of toActivity(payment); track $index) {
+                <li [class]="'timeline__item timeline__item--' + event.tone">
+                  <span class="timeline__marker"><app-icon [name]="event.icon" /></span>
+                  <div>
+                    <strong>{{ event.title }}</strong>
+                    <span>{{ event.detail }}</span>
+                    <time [attr.datetime]="event.at">{{ event.at | date: 'd MMM y, h:mm a' }}</time>
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        </aside>
+      </div>
+    }
+  }
+}

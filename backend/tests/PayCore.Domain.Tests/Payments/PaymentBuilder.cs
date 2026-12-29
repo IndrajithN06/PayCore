@@ -7,6 +7,16 @@ internal static class PaymentBuilder
 {
     public const long Amount = 2_000_00; // ₹2,000.00 in paise
 
+    /// <summary>A test time, a number of minutes after a fixed start.</summary>
+    public static DateTimeOffset At(int minute) => DateTimeOffset.UnixEpoch.AddMinutes(minute);
+
+    /// <summary>Both capture steps, with the provider agreeing.</summary>
+    public static void Capture(Payment payment, long amount)
+    {
+        var reference = payment.StartCapture(amount, At(1));
+        payment.ConfirmCapture(reference, amount, At(2));
+    }
+
     public static Payment New() =>
         Payment.Create(Guid.NewGuid(), Amount, "INR", DateTimeOffset.UnixEpoch);
 
@@ -23,24 +33,24 @@ internal static class PaymentBuilder
                 break;
             case PaymentStatus.Captured:
                 payment.Authorize();
-                payment.Capture(Amount);
+                Capture(payment, Amount);
                 break;
             case PaymentStatus.PartiallyRefunded:
                 payment.Authorize();
-                payment.Capture(Amount);
+                Capture(payment, Amount);
                 payment.Refund(500_00);
                 break;
             case PaymentStatus.Refunded:
                 payment.Authorize();
-                payment.Capture(Amount);
+                Capture(payment, Amount);
                 payment.Refund(Amount);
                 break;
             case PaymentStatus.Voided:
                 payment.Authorize();
-                payment.Void();
+                payment.Void(At(1));
                 break;
             case PaymentStatus.Failed:
-                payment.Fail("declined by bank");
+                payment.Fail("declined by bank", At(1));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(status));
