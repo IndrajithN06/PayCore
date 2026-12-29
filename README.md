@@ -27,7 +27,10 @@ Supabase Auth checks passwords and issues tokens. The API verifies each token, f
 merchant in its own database and limits every query to it. See the decisions in `docs/decisions/`
 and the [database schema](docs/database/schema.md).
 
+`GET /health` says the API is running; `GET /health/ready` says it can reach the database.
+See the [security review](docs/security-review.md).
+
 ## Not built yet
 
 Idempotency keys, a real or mock bank, refunds and reversals as described in the decisions, ledger,
-webhooks, settlement reconciliation, inviting more users, rate limiting and deployment.
+webhooks, settlement reconciliation, inviting more users and deployment.
