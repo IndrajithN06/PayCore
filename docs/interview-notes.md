@@ -76,3 +76,15 @@ Not answered yet.
 
 **Why does `/health` not check the database, while `/health/ready` does?**
 Not answered yet.
+
+## P2 preparation: local database and grants
+
+**Why are the grants in a script you can re-run, instead of inside the migration?**
+> Database grants are separated from migrations because the application login and tables must exist before permissions can be assigned. The grants script can also be rerun safely.
+
+Added: a migration runs only once. A grant skipped because the login did not exist yet would never be retried, while the script can bring a new or an old database to the same permissions at any time.
+
+**User secrets already held a connection string. Why was changing it not enough, so that we also added the guard?**
+> LocalDatabaseGuard protects against accidentally connecting the Development application to a remote database, even if configuration is overridden.
+
+Added: an environment variable overrides user secrets. Changing a setting fixes today's value; the guard checks every startup. It catches accidents, not a tunnel that listens on `localhost`.
