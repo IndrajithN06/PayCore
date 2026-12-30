@@ -1,0 +1,26 @@
+# The database for local development. Sign-in still uses Supabase Auth.
+# Start it with scripts/local-db.ps1, which also creates the tables and settings.
+name: paycore
+
+services:
+  db:
+    image: postgres:17-alpine # the same version the tests use
+    environment:
+      POSTGRES_DB: paycore
+      # Read from .env, which Git ignores. There is no default password.
+      POSTGRES_PASSWORD: ${PAYCORE_DB_OWNER_PASSWORD:?run scripts/local-db.ps1}
+    ports:
+      # This machine only. Not 5432, so it cannot clash with another PostgreSQL.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./docs/database:/scripts:ro
+    healthcheck:
+      # Over TCP, so it waits for the real server and not the temporary one used during first start.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "paycore"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:

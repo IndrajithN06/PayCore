@@ -17,8 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The same script a person runs, so the tests prove it works. -->
-    <None Include="..\..\..\docs\database\app-role.sql" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The same scripts a person runs, so the tests prove they work. -->
+    <None Include="..\..\..\docs\database\*.sql" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
