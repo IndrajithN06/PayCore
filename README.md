@@ -2,7 +2,7 @@
 
 A payment gateway API (with a mock bank) that keeps money correct, traceable and verifiable.
 
-Built with C# and .NET 10, covering authorization, capture, refunds and transaction management. Planned technologies include PostgreSQL, EF Core, Angular and Gemini AI.
+Built with C# and .NET 10, EF Core, PostgreSQL, Angular and Supabase Auth. It is a learning project with a simulated provider: no real money moves. The plan is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Layout
 
@@ -11,8 +11,9 @@ Built with C# and .NET 10, covering authorization, capture, refunds and transact
 
 ## Run
 
-First set up a free Supabase project: [docs/setup-supabase.md](docs/setup-supabase.md). Then:
+Set up sign-in and the local database first: [docs/setup-local.md](docs/setup-local.md). Then:
 
+    pwsh scripts/local-db.ps1
     dotnet run --project backend/src/PayCore.Api     # http://localhost:5007
     cd frontend && npm install && npm start          # http://localhost:4200
 
@@ -32,5 +33,6 @@ See the [security review](docs/security-review.md).
 
 ## Not built yet
 
-Idempotency keys, a real or mock bank, refunds and reversals as described in the decisions, ledger,
-webhooks, settlement reconciliation, inviting more users and deployment.
+Money commands over the API (authorize, capture, void, refund), idempotency keys, orders, the
+provider simulator, the ledger, webhooks, risk scoring, settlement matching, inviting more users and
+deployment. The payment domain already models capture and release, but nothing calls it yet.

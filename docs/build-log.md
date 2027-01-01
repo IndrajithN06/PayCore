@@ -130,4 +130,26 @@ How PayCore was built with Claude Code: what was asked, proposed and changed.
 
 **What I decided:** demo-only access for visitors; immutable ledger; manual review for contradictory provider reports; local Docker database for development; Gemini off by default.
 
-**Result:** 112 domain, 118 API and 71 frontend tests pass. CI has not yet run on GitHub.
+**Result:** 112 domain, 118 API and 71 frontend tests pass. CI had not yet run on GitHub.
+
+**Afterwards:** CI passed on pull request 2, which was merged. I ran the live token-expiry check
+against the Supabase project and reported it done.
+
+## P2 preparation (2026-12-30)
+
+**Prompt:** plan P2 before building it, then start with preparation only.
+
+**Proposed:** an order of eight small branches, and five open decisions. The plan pointed out that
+authorization had no "sent, outcome unknown" state.
+
+**What I decided and added:** approved the direction and D1 to D5. I added requirements for database
+permissions, recovery and idempotency, authorization, auditing, local development and Git, and a
+rule that nothing is pushed until I have tested it. Deployment moved after the core work.
+
+**Built:** a Docker database with a setup script, grants that can be run again, a guard against using
+a remote database in Development, and these records.
+
+**Found while building:** the first readiness call took over five seconds with `localhost`; using
+`127.0.0.1` brought it to about three.
+
+**Result:** 112 domain and 133 API tests pass.

@@ -22,6 +22,16 @@ Keep these current. They show the project was built with AI and is understood by
 
 Record only what really happened. Never invent my pushback or write my answers for me.
 
+## Git workflow
+
+- Never work on `main`. Each feature or logical unit gets its own branch, made from the latest `main` after fetching and checking it. Keep branches focused; do not split tiny changes that belong together.
+- Never push or open a pull request until I have verified the change locally and said so.
+- Before asking me to verify: run the backend and frontend tests and production builds that apply, check formatting and warnings, and review the whole diff for secrets, generated files and unrelated changes. Give me the exact commands to verify it, and explain the implementation and decisions.
+- After I confirm: push the branch and open a pull request. CI must pass. Never merge without my explicit approval.
+- After a merge, check that `main` is clean and in step with the remote before the next branch.
+- Never force-push, delete branches or rewrite history without my approval.
+- Report for each feature: branch, files changed, summary, tests and results, how to verify, Git status, and whether it is pushed or has a pull request.
+
 ## Goals
 
 1. Payments move only through allowed states.
@@ -29,24 +39,27 @@ Record only what really happened. Never invent my pushback or write my answers f
 3. Every money movement is recorded as balanced debits and credits (double-entry ledger).
 4. Merchants get HMAC-signed webhooks through an outbox, with exponential backoff retries.
 5. Daily settlement files are matched against the ledger and mismatches are reported.
-6. Risky payments are scored: rule checks (velocity, amount spikes, card/IP country mismatch) feed Gemini, which returns a risk score and a plain-language decline reason.
+6. Risky payments are scored by rule checks (velocity, amount spikes, card/IP country mismatch) and a model run in .NET. Gemini is optional wording only, off by default.
 7. Merchants see payments, refunds, webhooks and risk decisions in a dashboard.
 
 Non-goals: no real bank or card network (a mock bank simulates approve, decline and timeout), and no real card numbers (test tokens only).
 
 ## Stack and layout
 
-ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth (Supabase), Angular dashboard, Gemini API. Hosting, free tiers only: Render (Docker), Vercel, Supabase. Public GitHub repo, with a README that explains design decisions.
+ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth (Supabase), Angular dashboard, optional Gemini API. Hosting, free tiers only: Render (Docker), Cloudflare Pages, Supabase. Local development keeps application data in Docker PostgreSQL. Public GitHub repo, with a README that explains design decisions.
 
 - `backend/src/PayCore.Domain` — business rules. References no other project.
 - `backend/src/PayCore.Infrastructure` — database, mock bank, Gemini.
 - `backend/src/PayCore.Api` — HTTP endpoints and wiring.
 - `backend/tests/PayCore.Domain.Tests` — xUnit.
+- `backend/tests/PayCore.Api.Tests` — xUnit against a throwaway PostgreSQL in Docker.
 - `frontend/` — Angular app.
 
 ## Commands
 
+- Local database: `pwsh scripts/local-db.ps1` (again after a new migration). See `docs/setup-local.md`.
 - Build: `dotnet build backend/PayCore.slnx`
+- Format check: `dotnet format backend/PayCore.slnx --verify-no-changes`
 - Test: `dotnet test backend/PayCore.slnx`
 - Run the API: `dotnet run --project backend/src/PayCore.Api`
 - Frontend (run inside `frontend/`): `npm start`, `npm run build`, `npm test`
@@ -62,14 +75,8 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth 
 
 ## Phases
 
-1. Domain model, payment state machine, idempotency keys (current)
-2. Double-entry ledger
-3. Webhooks with outbox and retries
-4. Angular merchant dashboard
-5. AI risk scoring
-6. Reconciliation of settlement files
-7. Deployment and README
+The approved roadmap, decisions and P2 order are in `docs/roadmap.md`; P2 requirements are in `docs/p2-requirements.md`. Keep both current.
 
-Phase 1, step 1 (solution and folder structure) is done. For the mock bank, a separate dummy server (`PayCore.MockBank`) plus an in-process fake for tests has been suggested, not yet decided. Step 2, the `Payment` state machine (`backend/src/PayCore.Domain/Payments/`), is done. PR3 (partial capture and authorization release, ADR 0005) is implemented on `feature/phase-1`; its two interview questions are answered. The step 2 questions are still open.
+P1 is merged; its two interview questions are open, as are those of earlier steps (`docs/interview-notes.md`). P2 is in progress.
 
-The read and create API, the Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008) and PostgreSQL persistence (ADR 0009) are built. No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.
+Built: the payment domain (including partial capture and release, ADR 0005), read and create API, Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008), PostgreSQL persistence (ADR 0009). No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.

@@ -36,8 +36,8 @@ public class PostgresFixture : IAsyncLifetime
             await db.Database.MigrateAsync();
         }
 
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "app-role.sql"));
-        Execute(Template, script.Replace("CHANGE_ME", AppPassword));
+        Execute(Template, Script("app-role.sql").Replace("CHANGE_ME", AppPassword));
+        Execute(Template, Script("app-grants.sql"));
         NpgsqlConnection.ClearAllPools();
     }
 
@@ -46,6 +46,10 @@ public class PostgresFixture : IAsyncLifetime
         NpgsqlConnection.ClearAllPools();
         await _container.DisposeAsync();
     }
+
+    /// <summary>One of the SQL files from docs/database.</summary>
+    public static string Script(string name) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name));
 
     /// <summary>A new, empty, migrated database.</summary>
     public string CreateDatabase()

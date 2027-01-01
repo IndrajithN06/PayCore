@@ -44,4 +44,5 @@ A review of the code and configuration by reading it and testing it. It is not a
 - No audit log of who did what. Needed once money commands exist (P2).
 - Supabase settings were not changed. CAPTCHA is off; minimum password length there was not checked
   (the app asks for 8, but a direct call to Supabase is not bound by the app).
-- Token expiry has automated tests; the live check against the real project is still to be run.
+- Token expiry has automated tests. The live check against the real project was run by hand on
+  2026-12-30, as reported by the project owner.

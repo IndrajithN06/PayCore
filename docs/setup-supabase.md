@@ -1,5 +1,8 @@
 # Setting up Supabase for PayCore
 
+For local development you need only steps 1 to 4: the database runs on your machine
+(see [setup-local.md](setup-local.md)). Steps 5 onwards prepare a Supabase database for deployment.
+
 Run commands from the repository root unless a step says otherwise. Never commit the values.
 
 ## 1. Create the project
@@ -36,9 +39,11 @@ This only creates the `paycore` schema. It drops nothing.
 
 ## 6. Create the API's database role
 Open `docs/database/app-role.sql`, copy it into the Supabase **SQL editor**, replace `CHANGE_ME`
-with a long random password there, and run it once. Do not save the password into the file.
+with a long random password there, and run it once. Do not save the password into the file. Then
+run `docs/database/app-grants.sql` there too, and **again after every migration**.
 
 ## 7. Configure the API
+In Development the API refuses a remote database unless `Database:AllowRemoteInDevelopment` is `true`.
 
 ```powershell
 dotnet user-secrets set "Supabase:Url" "https://<project-ref>.supabase.co" --project backend/src/PayCore.Api

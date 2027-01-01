@@ -5,6 +5,7 @@ using PayCore.Api.Dashboard;
 using PayCore.Api.Health;
 using PayCore.Api.Merchants;
 using PayCore.Api.Payments;
+using PayCore.Api.Persistence;
 using PayCore.Api.Security;
 using PayCore.Infrastructure.Merchants;
 using PayCore.Infrastructure.Payments;
@@ -22,6 +23,10 @@ builder.WebHost.ConfigureKestrel(options =>
 var supabase = SupabaseSettings.Read(builder.Configuration, builder.Environment.IsDevelopment());
 var database = SupabaseSettings.Required(
     builder.Configuration, "ConnectionStrings:PayCore", "ConnectionStrings__PayCore");
+LocalDatabaseGuard.Check(
+    database,
+    builder.Environment.IsDevelopment(),
+    builder.Configuration.GetValue<bool>(LocalDatabaseGuard.OverrideSetting));
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
