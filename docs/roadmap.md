@@ -1,6 +1,18 @@
 # Roadmap
 
-Revision 2, approved 2026-12-30, with the changes made since. This file is the current plan.
+Revision 2, approved 2026-12-30, with the changes made since. **The MVP below is the current plan**;
+the rest of this file is kept for after it.
+
+## MVP (2027-01-01)
+A demonstrable version: sign-in and merchant isolation, create and read payments, idempotent
+creation, authorize, capture and void against an in-process **simulated** bank that approves or
+declines, and a balanced double-entry ledger. Orders, the audit log and everything in
+[future-improvements.md](future-improvements.md) are deferred.
+
+1. `p2-idempotency`
+2. `mvp-authorize-void`
+3. `mvp-capture-ledger`
+4. `mvp-demo`
 
 ## Phases
 | Phase | Content | State |

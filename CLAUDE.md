@@ -77,6 +77,8 @@ ASP.NET Core Web API on .NET 10 with minimal APIs, EF Core, PostgreSQL and Auth 
 
 The approved roadmap, decisions and P2 order are in `docs/roadmap.md`; P2 requirements are in `docs/p2-requirements.md`. Keep both current.
 
+The current goal is a demonstrable MVP (see the top of `docs/roadmap.md`); do not add scope. Deferred work is listed in `docs/future-improvements.md`.
+
 P1 is merged; its two interview questions are open, as are those of earlier steps (`docs/interview-notes.md`). P2 is in progress.
 
 Built: the payment domain (including partial capture and release, ADR 0005), read and create API, Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008), PostgreSQL persistence (ADR 0009). No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.

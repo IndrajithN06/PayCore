@@ -65,6 +65,7 @@ public class TenantIsolationTests(PostgresFixture db)
         var merchantB = api.AddMerchant("Merchant B", ownerB);
         var a = api.CreateClient();
 
+        a.DefaultRequestHeaders.Add("Idempotency-Key", Idempotency.NewKey());
         var created = await a.PostAsJsonAsync($"/api/payments?merchantId={merchantB}", NewPayment(merchantB));
         var listed = await a.GetJson($"/api/payments?merchantId={merchantB}");
 
@@ -84,6 +85,7 @@ public class TenantIsolationTests(PostgresFixture db)
         var payment = api.Add();
         var client = api.ClientFor(member);
 
+        client.DefaultRequestHeaders.Add("Idempotency-Key", Idempotency.NewKey());
         var response = await client.PostAsJsonAsync("/api/payments", NewPayment());
 
         Assert.Equal(expected, response.StatusCode);

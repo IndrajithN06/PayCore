@@ -31,8 +31,12 @@ and the [database schema](docs/database/schema.md).
 `GET /health` says the API is running; `GET /health/ready` says it can reach the database.
 See the [security review](docs/security-review.md).
 
+## Retries
+Creating a payment needs an `Idempotency-Key` header. Sending the same request again returns the
+first answer and creates nothing ([decision 0012](docs/decisions/0012-idempotent-payment-creation.md)).
+
 ## Not built yet
 
-Money commands over the API (authorize, capture, void, refund), idempotency keys, orders, the
+Money commands over the API (authorize, capture, void, refund), orders, the
 provider simulator, the ledger, webhooks, risk scoring, settlement matching, inviting more users and
 deployment. The payment domain already models capture and release, but nothing calls it yet.

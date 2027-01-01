@@ -20,9 +20,10 @@ Accept: application/json
 
 ###
 
-# Creates a new payment every time it is sent: there is no idempotency yet.
+# Sending this again with the same key returns the first answer and creates nothing.
 POST {{PayCore.Api_HostAddress}}/api/payments
 Content-Type: application/json
+Idempotency-Key: http-file-example-1
 
 { "orderId": "3f1c9a52-7b0e-4c55-9a1d-2b6f0e8c4d11", "amount": 200000, "currency": "INR" }
 

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PayCore.Domain.Merchants;
 using PayCore.Domain.Payments;
+using PayCore.Infrastructure.Payments;
 
 namespace PayCore.Infrastructure.Persistence;
 
@@ -16,6 +17,9 @@ namespace PayCore.Infrastructure.Persistence;
 public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbContext(options)
 {
     public const string Schema = "paycore";
+
+    /// <summary>Named, so that a clash on it can be told apart from other errors.</summary>
+    public const string IdempotencyPrimaryKey = "pk_idempotency_keys";
 
     /// <summary>Column only: the domain payment does not know its merchant.</summary>
     public const string MerchantId = "MerchantId";
@@ -30,6 +34,8 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
     public DbSet<MerchantUser> MerchantUsers => Set<MerchantUser>();
 
     public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<IdempotencyRecord> IdempotencyKeys => Set<IdempotencyRecord>();
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -164,6 +170,22 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
             lookup.Property(l => l.LookupReference).HasMaxLength(200);
             lookup.Property(l => l.NetCapturedAmount);
             lookup.Property(l => l.CheckedAt);
+        });
+
+        model.Entity<IdempotencyRecord>(record =>
+        {
+            record.ToTable("idempotency_keys");
+            // The database, not the application, decides which request used a key first.
+            record.HasKey(r => new { r.MerchantId, r.Operation, r.Key }).HasName(IdempotencyPrimaryKey);
+            record.Property(r => r.Operation).HasMaxLength(64);
+            record.Property(r => r.Key).HasMaxLength(IdempotencyRecord.MaxKeyLength);
+            record.Property(r => r.RequestHash).HasMaxLength(64).IsFixedLength();
+            record.Property(r => r.PaymentId);
+            record.Property(r => r.ResponseStatus);
+            record.Property(r => r.ResponseBody);
+            record.Property(r => r.CreatedAt);
+            record.HasOne<Merchant>().WithMany().HasForeignKey(r => r.MerchantId).OnDelete(DeleteBehavior.Restrict);
+            record.HasOne<Payment>().WithMany().HasForeignKey(r => r.PaymentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         UseSnakeCaseColumns(model);

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using PayCore.Domain.Payments;
+using static PayCore.Api.Tests.Idempotency;
 
 namespace PayCore.Api.Tests;
 
@@ -10,8 +10,6 @@ namespace PayCore.Api.Tests;
 public class PaymentCreateTests(PostgresFixture db)
 {
     private const string OrderId = "3f1c9a52-7b0e-4c55-9a1d-2b6f0e8c4d11";
-
-    private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 
     private static string Body(string amount = "200000", string currency = "\"INR\"", string orderId = $"\"{OrderId}\"") =>
         $$"""{ "orderId": {{orderId}}, "amount": {{amount}}, "currency": {{currency}} }""";
@@ -22,7 +20,7 @@ public class PaymentCreateTests(PostgresFixture db)
         using var api = new ApiFactory(db);
         var client = api.CreateClient();
 
-        var response = await client.PostAsync("/api/payments", Json(Body()));
+        var response = await client.CreateRaw(NewKey(), Body());
         var created = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -50,7 +48,7 @@ public class PaymentCreateTests(PostgresFixture db)
     {
         using var api = new ApiFactory(db);
 
-        var response = await api.CreateClient().PostAsync("/api/payments", Json(Body(amount: $"{amount}")));
+        var response = await api.CreateClient().CreateRaw(NewKey(), Body(amount: $"{amount}"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -70,7 +68,7 @@ public class PaymentCreateTests(PostgresFixture db)
     {
         using var api = new ApiFactory(db);
 
-        var response = await api.CreateClient().PostAsync("/api/payments", Json(Body(amount, currency, orderId)));
+        var response = await api.CreateClient().CreateRaw(NewKey(), Body(amount, currency, orderId));
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -90,25 +88,12 @@ public class PaymentCreateTests(PostgresFixture db)
         var client = api.CreateClient();
         var before = api.All().Count;
 
-        var response = await client.PostAsync("/api/payments", Json(body));
+        var response = await client.CreateRaw(NewKey(), body);
         var text = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.DoesNotContain("Exception", text);
         Assert.Equal(before, api.All().Count);
-    }
-
-    [Fact]
-    public async Task The_same_request_twice_creates_two_payments()
-    {
-        using var api = new ApiFactory(db);
-        var client = api.CreateClient();
-
-        await client.PostAsync("/api/payments", Json(Body()));
-        await client.PostAsync("/api/payments", Json(Body()));
-
-        // Known, temporary: idempotency keys arrive with the database work.
-        Assert.Equal(2, api.All().Count);
     }
 }
