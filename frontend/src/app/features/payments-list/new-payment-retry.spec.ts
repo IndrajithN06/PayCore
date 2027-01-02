@@ -32,7 +32,7 @@ describe('NewPayment retries', () => {
     const first = await form.submit('10');
     first.error(new ProgressEvent('error'));
     await form.fixture.whenStable();
-    expect(form.element.textContent).toContain('will not create a duplicate');
+    expect(form.element.textContent).toContain('check the payments list first');
     const second = await form.submit('10');
 
     const key = first.request.headers.get('Idempotency-Key');

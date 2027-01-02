@@ -96,7 +96,7 @@ export class NewPayment {
                 ? 'Your role cannot create payments.'
                 : error.status === 429
                   ? 'Too many requests. Nothing was created. Wait a minute, then try again.'
-                  : 'No answer received. Press Create payment again: it will not create a duplicate.',
+                  : 'No answer received. Press Create payment again without changing anything. If you change the form, close it or refresh the page, check the payments list first: a payment may already exist.',
           );
         },
       });
