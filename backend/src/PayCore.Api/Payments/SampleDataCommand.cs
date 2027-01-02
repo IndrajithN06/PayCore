@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using PayCore.Domain.Ledger;
+using PayCore.Domain.Payments;
 using PayCore.Domain.Merchants;
 using PayCore.Infrastructure.Merchants;
 using PayCore.Infrastructure.Payments;
@@ -58,6 +60,16 @@ public static class SampleDataCommand
         var samples = SampleData.Build(time);
         foreach (var payment in samples)
         {
+            var captured = payment.CaptureAttempts.SingleOrDefault(
+                a => a.Status == AttemptStatus.Succeeded && payment.AmountCaptured > 0);
+            if (captured is not null)
+            {
+                store.AddPosting(LedgerTransaction.ForCapture(
+                    merchantId, payment.Id, captured.Reference, payment.AmountCaptured, payment.Currency,
+                    captured.ResolvedAt!.Value));
+            }
+
+            // One save writes the payment and its posting.
             await store.AddAsync(merchantId, payment, CancellationToken.None);
         }
 

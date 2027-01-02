@@ -3,14 +3,24 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BehaviorSubject, Observable, combineLatest, map, of, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  catchError,
+  combineLatest,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { MembershipService } from '../../core/auth/membership.service';
 import { LoadState, toLoadState } from '../../core/load-state';
-import { PaymentDetail } from '../../core/payments/payment.models';
+import { LedgerTransaction, PaymentDetail } from '../../core/payments/payment.models';
 import { PaymentsApi } from '../../core/payments/payments-api';
 import { CopyButton } from '../../shared/copy-button';
 import { Icon } from '../../shared/icon';
 import { MoneyPipe } from '../../shared/money';
+import { toPaise } from '../payments-list/rupees';
 import { ErrorPanel, EmptyState, Loading } from '../../shared/state-views';
 import { StatusBadge, statusLabel } from '../../shared/status-badge';
 import { captureOutcome, releaseOutcome, toActivity } from './activity';
@@ -53,6 +63,21 @@ export class PaymentDetails {
     { initialValue: { kind: 'loading' } as LoadState<PaymentDetail> },
   );
 
+  /** Read again after every command, like the payment itself. Null means it could not be read. */
+  protected readonly ledger = toSignal(
+    combineLatest([this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), this.reload$]).pipe(
+      switchMap(([id]) =>
+        ID_SHAPE.test(id)
+          ? this.api.ledger(id).pipe(
+              catchError(() => of(null)),
+              startWith([] as LedgerTransaction[]),
+            )
+          : of([] as LedgerTransaction[]),
+      ),
+    ),
+    { initialValue: [] as LedgerTransaction[] },
+  );
+
   protected readonly captureOutcome = captureOutcome;
   protected readonly releaseOutcome = releaseOutcome;
   protected readonly toActivity = toActivity;
@@ -65,6 +90,16 @@ export class PaymentDetails {
 
   protected authorize(id: string, cardToken: 'tok_approve' | 'tok_decline'): void {
     this.run(() => this.api.authorize(id, cardToken));
+  }
+
+  /** An empty box means the whole hold. */
+  protected capture(payment: PaymentDetail, rupees: string): void {
+    const amount = rupees.trim() === '' ? payment.amountAuthorized : toPaise(rupees);
+    if (amount === null || amount > payment.amountAuthorized) {
+      this.commandError.set('Enter an amount above zero, no more than the authorized amount.');
+      return;
+    }
+    this.run(() => this.api.capture(payment.id, amount));
   }
 
   protected voidPayment(id: string): void {

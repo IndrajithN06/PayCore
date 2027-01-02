@@ -99,6 +99,37 @@ public static class PaymentEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        payments.MapPost("/{id:guid}/capture", async (
+                PaymentService service, Guid id, CaptureRequest request, CancellationToken cancellationToken) =>
+            {
+                if (request.Amount is null or < 1)
+                {
+                    return AmountProblem("Amount must be a whole number of paise, at least 1.");
+                }
+
+                return await service.CaptureAsync(id, request.Amount.Value, cancellationToken) switch
+                {
+                    CaptureResult.Captured captured => Results.Ok(captured.Payment),
+                    CaptureResult.MoreThanHeld over =>
+                        AmountProblem($"At most {over.Held} paise are authorized."),
+                    _ => Found(null)
+                };
+            })
+            .RequireAuthorization(MerchantPolicies.Write)
+            .Produces<PaymentDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        payments.MapGet("/{id:guid}/ledger", async (
+                PaymentService service, Guid id, CancellationToken cancellationToken) =>
+            {
+                var postings = await service.LedgerAsync(id, cancellationToken);
+                return postings is null ? Found(null) : Results.Ok(postings);
+            })
+            .Produces<IReadOnlyList<LedgerTransactionResponse>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         payments.MapGet("/{id:guid}", async (PaymentService service, Guid id, CancellationToken cancellationToken) =>
             {
                 return Found(await service.FindAsync(id, cancellationToken));
@@ -106,6 +137,9 @@ public static class PaymentEndpoints
             .Produces<PaymentDetail>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static IResult AmountProblem(string message) =>
+        Results.ValidationProblem(new Dictionary<string, string[]> { ["amount"] = [message] });
 
     private static IResult Found(PaymentDetail? payment) =>
         payment is null

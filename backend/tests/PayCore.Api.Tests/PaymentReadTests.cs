@@ -1,5 +1,6 @@
 using System.Net;
 using PayCore.Api.Payments;
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Payments;
 
@@ -286,6 +287,11 @@ public class PaymentReadTests(PostgresFixture db)
 
         public Task<IdempotencyRecord?> FindKeyAsync(
             Guid merchantId, string operation, string key, CancellationToken cancellationToken) => throw Broken();
+
+        public void AddPosting(LedgerTransaction posting) => throw Broken();
+
+        public Task<IReadOnlyList<LedgerTransaction>> ListPostingsAsync(
+            Guid merchantId, Guid paymentId, CancellationToken cancellationToken) => throw Broken();
 
         public Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken) => throw Broken();
 

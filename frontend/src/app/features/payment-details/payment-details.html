@@ -100,6 +100,25 @@
                 Simulate a decline
               </button>
             } @else {
+              <label class="input">
+                Amount to capture in rupees
+                <input
+                  #captureAmount
+                  type="text"
+                  inputmode="decimal"
+                  data-testid="capture-amount"
+                  placeholder="Empty captures the full amount"
+                />
+              </label>
+              <button
+                type="button"
+                class="button button--primary"
+                data-testid="capture"
+                [disabled]="busy()"
+                (click)="capture(payment, captureAmount.value)"
+              >
+                Capture
+              </button>
               <button
                 type="button"
                 class="button"
@@ -286,6 +305,56 @@
                           {{ (attempt.resolvedAt | date: 'd MMM, h:mm:ss a') ?? '—' }}
                         </td>
                       </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <section class="card">
+            <div class="card__header"><h2>Ledger</h2></div>
+            @if (ledger() === null) {
+              <p class="card__body" role="alert">The ledger could not be loaded.</p>
+            } @else if (ledger()!.length === 0) {
+              <p class="card__body muted">Nothing posted. Only a capture moves money.</p>
+            } @else {
+              <div class="table-wrap">
+                <table class="table--stack">
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th class="num">Debit</th>
+                      <th class="num">Credit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (posting of ledger(); track posting.id) {
+                      @for (entry of posting.entries; track $index) {
+                        <tr data-testid="ledger-line">
+                          <td data-label="Account">
+                            {{
+                              entry.account === 'ProviderClearing'
+                                ? 'Provider clearing'
+                                : 'Merchant payable'
+                            }}
+                          </td>
+                          <td class="num amount" data-label="Debit">
+                            {{
+                              entry.direction === 'Debit'
+                                ? (entry.amount | money: posting.currency)
+                                : '—'
+                            }}
+                          </td>
+                          <td class="num amount" data-label="Credit">
+                            {{
+                              entry.direction === 'Credit'
+                                ? (entry.amount | money: posting.currency)
+                                : '—'
+                            }}
+                          </td>
+                        </tr>
+                      }
                     }
                   </tbody>
                 </table>

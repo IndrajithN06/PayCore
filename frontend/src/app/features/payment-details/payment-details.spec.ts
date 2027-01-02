@@ -22,6 +22,7 @@ async function render(
       {
         provide: PaymentsApi,
         useValue: {
+          ledger: () => of([]),
           ...commands,
           get: (id: string) => {
             requested.push(id);
@@ -157,5 +158,58 @@ describe('PaymentDetails', () => {
 
     expect(page.element.textContent).toContain('no longer allows that');
     expect(page.requested).toHaveLength(2);
+  });
+
+  it('captures the typed amount, or everything when left empty', async () => {
+    const amounts: number[] = [];
+    const page = await render(authorized, `/payments/${ID}`, true, {
+      capture: (_: string, amount: number) => {
+        amounts.push(amount);
+        return of(detail());
+      },
+    });
+    const input = () =>
+      page.element.querySelector<HTMLInputElement>('[data-testid="capture-amount"]')!;
+
+    input().value = '1200';
+    page.button('capture')!.click();
+    await page.harness.fixture.whenStable();
+    input().value = '';
+    page.button('capture')!.click();
+    await page.harness.fixture.whenStable();
+
+    expect(amounts).toEqual([120000, 200000]);
+  });
+
+  it('does not send more than the hold', async () => {
+    const page = await render(authorized, `/payments/${ID}`, true);
+
+    page.element.querySelector<HTMLInputElement>('[data-testid="capture-amount"]')!.value = '2001';
+    page.button('capture')!.click();
+    await page.harness.fixture.whenStable();
+
+    expect(page.element.textContent).toContain('no more than the authorized amount');
+  });
+
+  it('shows the ledger lines of a capture', async () => {
+    const posting = {
+      id: 'p1',
+      kind: 'Capture',
+      amount: 120000,
+      currency: 'INR',
+      createdAt: '2026-12-28T10:02:00Z',
+      entries: [
+        { account: 'ProviderClearing', direction: 'Debit', amount: 120000 },
+        { account: 'MerchantPayable', direction: 'Credit', amount: 120000 },
+      ],
+    };
+    const page = await render(() => of(detail()), `/payments/${ID}`, false, {
+      ledger: () => of([posting]),
+    });
+
+    const lines = [...page.element.querySelectorAll('[data-testid="ledger-line"]')].map((row) =>
+      row.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(lines).toEqual(['Provider clearing ₹1,200.00 —', 'Merchant payable — ₹1,200.00']);
   });
 });

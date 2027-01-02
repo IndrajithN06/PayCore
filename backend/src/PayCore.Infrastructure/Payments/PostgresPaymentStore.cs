@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Persistence;
 
@@ -45,6 +46,15 @@ public class PostgresPaymentStore(PayCoreDbContext db) : IPaymentStore
         Guid merchantId, string operation, string key, CancellationToken cancellationToken) =>
         db.IdempotencyKeys.AsNoTracking().SingleOrDefaultAsync(
             r => r.MerchantId == merchantId && r.Operation == operation && r.Key == key, cancellationToken);
+
+    public void AddPosting(LedgerTransaction posting) => db.LedgerTransactions.Add(posting);
+
+    public async Task<IReadOnlyList<LedgerTransaction>> ListPostingsAsync(
+        Guid merchantId, Guid paymentId, CancellationToken cancellationToken) =>
+        await db.LedgerTransactions.AsNoTracking()
+            .Where(t => t.MerchantId == merchantId && t.PaymentId == paymentId)
+            .OrderBy(t => t.CreatedAt).ThenBy(t => t.Id)
+            .ToListAsync(cancellationToken);
 
     public Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken) =>
         OwnedBy(merchantId)

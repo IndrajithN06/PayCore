@@ -11,6 +11,8 @@ PostgreSQL, schema `paycore`, created by EF Core migrations. Money is `bigint` p
 | `capture_attempts` | every capture instruction and report | (`payment_id`, `reference`) |
 | `release_attempts` | every release instruction | (`payment_id`, `reference`) |
 | `capture_lookups` | provider lookups that resolved a dispute | `id`; `payment_id` |
+| `ledger_transactions` | one money movement; added only | `id`; unique (`payment_id`, `kind`); to `capture_attempts` |
+| `ledger_entries` | its debit and credit lines; added only | (`transaction_id`, `line_number`) |
 | `idempotency_keys` | the answer given for a key; written once | (`merchant_id`, `operation`, `key`) |
 
 - **Order:** `sequence` keeps attempts as they were added; the domain reads "latest" from it.

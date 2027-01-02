@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using PayCore.Api.Auth;
 using PayCore.Api.Dashboard;
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Banking;
 using PayCore.Infrastructure.Payments;
@@ -177,6 +178,58 @@ public class PaymentService(
             payment.Void(Now());
             payment.ConfirmRelease(payment.ReleaseReference!.Value, payment.OutstandingAuthorization, Now());
         }, cancellationToken);
+
+    /// <summary>
+    /// Takes all or part of the hold, releases the rest and posts the ledger, all in
+    /// one save. The mock bank always accepts a capture the payment's rules allow.
+    /// Returns null if this merchant has no such payment.
+    /// </summary>
+    public async Task<CaptureResult?> CaptureAsync(Guid id, long amount, CancellationToken cancellationToken)
+    {
+        var merchantId = await merchant.RequireIdAsync();
+        var payment = await store.FindAsync(merchantId, id, cancellationToken);
+        if (payment is null)
+        {
+            return null;
+        }
+
+        // Only a hold can be exceeded; in any other state the domain refuses the capture itself.
+        if (payment.Status == PaymentStatus.Authorized && amount > payment.AmountAuthorized)
+        {
+            return new CaptureResult.MoreThanHeld(payment.AmountAuthorized);
+        }
+
+        var at = Now();
+        var reference = payment.StartCapture(amount, at);
+        if (payment.ConfirmCapture(reference, amount, at) != ProviderResult.Applied)
+        {
+            throw new InvalidOperationException("A new capture attempt was not accepted.");
+        }
+
+        if (payment.ReleaseStatus == ReleaseStatus.Pending)
+        {
+            payment.ConfirmRelease(payment.ReleaseReference!.Value, payment.OutstandingAuthorization, at);
+        }
+
+        store.AddPosting(LedgerTransaction.ForCapture(
+            merchantId, payment.Id, reference, amount, payment.Currency, at));
+        await store.SaveAsync(cancellationToken);
+        return new CaptureResult.Captured(payment.ToDetail());
+    }
+
+    /// <summary>Null if this merchant has no such payment.</summary>
+    public async Task<IReadOnlyList<LedgerTransactionResponse>?> LedgerAsync(
+        Guid id, CancellationToken cancellationToken)
+    {
+        var merchantId = await merchant.RequireIdAsync();
+        if (await store.FindAsync(merchantId, id, cancellationToken) is null)
+        {
+            return null;
+        }
+
+        var postings = await store.ListPostingsAsync(merchantId, id, cancellationToken);
+        return postings.Select(p => p.ToResponse()).ToList();
+    }
 
     private async Task<PaymentDetail?> ChangeAsync(
         Guid id, Action<Payment> change, CancellationToken cancellationToken)

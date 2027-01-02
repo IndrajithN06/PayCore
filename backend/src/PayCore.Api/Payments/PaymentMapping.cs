@@ -1,3 +1,4 @@
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 
 namespace PayCore.Api.Payments;
@@ -15,6 +16,17 @@ public static class PaymentMapping
         payment.PendingCaptureAmount,
         payment.CaptureNeedsReconciliation,
         payment.CreatedAt);
+
+    public static LedgerTransactionResponse ToResponse(this LedgerTransaction posting) => new(
+        posting.Id,
+        posting.Kind,
+        posting.Amount,
+        posting.Currency,
+        posting.CreatedAt,
+        posting.Entries
+            .OrderBy(e => e.Direction)
+            .Select(e => new LedgerEntryResponse(e.Account, e.Direction, e.Amount))
+            .ToList());
 
     public static PaymentDetail ToDetail(this Payment payment) => new(
         payment.Id,
