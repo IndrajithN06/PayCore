@@ -52,6 +52,9 @@ public record ReleaseAttemptResponse(
 // Nullable, so that a missing field is reported as missing instead of becoming zero.
 public record CreatePaymentRequest(Guid? OrderId, long? Amount, string? Currency);
 
+/// <summary>A test token such as <c>tok_approve</c>. Never a card number.</summary>
+public record AuthorizeRequest(string? CardToken);
+
 public abstract record CreateResult
 {
     /// <summary>The stored response, new or replayed.</summary>

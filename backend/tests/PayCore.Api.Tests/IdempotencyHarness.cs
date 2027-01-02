@@ -55,8 +55,8 @@ internal static class Idempotency
 }
 
 /// <summary>
-/// Pauses whichever request inserts a key first, after the insert and before its
-/// commit. It exists only in the test's own database: a trigger waits for a lock
+/// Pauses whichever request writes first (a key, unless told otherwise), after the
+/// write and before its commit. It exists only in the test's own database: a trigger waits for a lock
 /// that the test holds. Every other request with that key then waits on the
 /// primary key, so the order of events is chosen, not left to chance.
 /// </summary>
@@ -68,12 +68,13 @@ internal sealed class Gate : IAsyncDisposable
 
     private Gate(NpgsqlConnection connection) => _connection = connection;
 
-    public static async Task<Gate> CloseAsync(ApiFactory api)
+    public static async Task<Gate> CloseAsync(
+        ApiFactory api, string when = "AFTER INSERT ON paycore.idempotency_keys")
     {
         api.Postgres.Execute(api.Database, $"""
             CREATE FUNCTION public.test_gate() RETURNS trigger LANGUAGE plpgsql AS
               $$ BEGIN PERFORM pg_advisory_xact_lock({Lock}); RETURN NEW; END $$;
-            CREATE TRIGGER test_gate AFTER INSERT ON paycore.idempotency_keys
+            CREATE TRIGGER test_gate {when}
               FOR EACH ROW EXECUTE FUNCTION public.test_gate();
             """);
 

@@ -5,11 +5,13 @@ using System.Text.Json;
 using PayCore.Api.Auth;
 using PayCore.Api.Dashboard;
 using PayCore.Domain.Payments;
+using PayCore.Infrastructure.Banking;
 using PayCore.Infrastructure.Payments;
 
 namespace PayCore.Api.Payments;
 
-public class PaymentService(IPaymentStore store, CurrentMerchant merchant, TimeProvider time)
+public class PaymentService(
+    IPaymentStore store, CurrentMerchant merchant, MockBank bank, TimeProvider time)
 {
     /// <summary>The largest whole number JavaScript holds exactly.</summary>
     public const long MaxAmount = 9_007_199_254_740_991;
@@ -113,9 +115,7 @@ public class PaymentService(IPaymentStore store, CurrentMerchant merchant, TimeP
             return Replay(earlier, hash);
         }
 
-        // PostgreSQL keeps microseconds, so drop the rest now and reads match this response.
-        var now = time.GetUtcNow();
-        var createdAt = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerMicrosecond), now.Offset);
+        var createdAt = Now();
 
         var payment = Payment.Create(
             request.OrderId!.Value, request.Amount!.Value, request.Currency!, createdAt);
@@ -152,6 +152,53 @@ public class PaymentService(IPaymentStore store, CurrentMerchant merchant, TimeP
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(
             CultureInfo.InvariantCulture,
             $"v1|{operation}|{request.OrderId:D}|{request.Amount}|{request.Currency}"))));
+
+    // The commands below ask the mock bank and save in one transaction. That is only
+    // sound because the bank is a simulation inside this process (see MockBank).
+
+    /// <summary>Null if this merchant has no such payment.</summary>
+    public Task<PaymentDetail?> AuthorizeAsync(Guid id, string cardToken, CancellationToken cancellationToken) =>
+        ChangeAsync(id, payment =>
+        {
+            if (bank.Authorize(cardToken))
+            {
+                payment.Authorize();
+            }
+            else
+            {
+                payment.Fail(MockBank.DeclineReason, Now());
+            }
+        }, cancellationToken);
+
+    /// <summary>Cancels the hold. The mock bank confirms the release at once.</summary>
+    public Task<PaymentDetail?> VoidAsync(Guid id, CancellationToken cancellationToken) =>
+        ChangeAsync(id, payment =>
+        {
+            payment.Void(Now());
+            payment.ConfirmRelease(payment.ReleaseReference!.Value, payment.OutstandingAuthorization, Now());
+        }, cancellationToken);
+
+    private async Task<PaymentDetail?> ChangeAsync(
+        Guid id, Action<Payment> change, CancellationToken cancellationToken)
+    {
+        var payment = await store.FindAsync(await merchant.RequireIdAsync(), id, cancellationToken);
+        if (payment is null)
+        {
+            return null;
+        }
+
+        change(payment);
+        // Refused if anyone saved this payment since we read it.
+        await store.SaveAsync(cancellationToken);
+        return payment.ToDetail();
+    }
+
+    // PostgreSQL keeps microseconds, so drop the rest now and reads match responses.
+    private DateTimeOffset Now()
+    {
+        var now = time.GetUtcNow();
+        return new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerMicrosecond), now.Offset);
+    }
 
     public async Task<DashboardSummary> SummarizeAsync(CancellationToken cancellationToken)
     {

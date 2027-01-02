@@ -35,8 +35,12 @@ See the [security review](docs/security-review.md).
 Creating a payment needs an `Idempotency-Key` header. Sending the same request again returns the
 first answer and creates nothing ([decision 0012](docs/decisions/0012-idempotent-payment-creation.md)).
 
+## The bank is a simulation
+Authorize and void use `MockBank`, which runs inside the API, approves or declines a test token and
+holds no money. It is not a provider integration, and a real one could not be saved in one
+transaction like this ([decision 0013](docs/decisions/0013-mock-bank.md)).
+
 ## Not built yet
 
-Money commands over the API (authorize, capture, void, refund), orders, the
-provider simulator, the ledger, webhooks, risk scoring, settlement matching, inviting more users and
+Capture and refund over the API, orders, the ledger, webhooks, risk scoring, settlement matching, inviting more users and
 deployment. The payment domain already models capture and release, but nothing calls it yet.

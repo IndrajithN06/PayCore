@@ -3,18 +3,26 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of, throwError } from 'rxjs';
+import { MembershipService } from '../../core/auth/membership.service';
 import { PaymentsApi } from '../../core/payments/payments-api';
 import { ID, detail } from '../../testing';
 import { PaymentDetails } from './payment-details';
 
-async function render(get: () => unknown, url = `/payments/${ID}`) {
+async function render(
+  get: () => unknown,
+  url = `/payments/${ID}`,
+  canCreate = false,
+  commands: Record<string, unknown> = {},
+) {
   const requested: string[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'payments/:id', component: PaymentDetails }]),
+      { provide: MembershipService, useValue: { canCreate: () => canCreate } },
       {
         provide: PaymentsApi,
         useValue: {
+          ...commands,
           get: (id: string) => {
             requested.push(id);
             return get();
@@ -26,7 +34,8 @@ async function render(get: () => unknown, url = `/payments/${ID}`) {
   const harness = await RouterTestingHarness.create(url);
   const element = harness.routeNativeElement as HTMLElement;
   const text = (id: string) => element.querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
-  return { element, text, requested };
+  const button = (id: string) => element.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+  return { element, text, requested, button, harness };
 }
 
 describe('PaymentDetails', () => {
@@ -100,5 +109,53 @@ describe('PaymentDetails', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'Could not get a response',
     );
+  });
+
+  const created = () => of(detail({ status: 'Created', releaseStatus: 'None' }));
+  const authorized = () => of(detail({ status: 'Authorized', releaseStatus: 'None' }));
+
+  it('offers authorize for a new payment, and void for an authorized one', async () => {
+    const first = await render(created, `/payments/${ID}`, true);
+    expect(first.button('authorize')).not.toBeNull();
+    expect(first.button('void')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const second = await render(authorized, `/payments/${ID}`, true);
+    expect(second.button('void')).not.toBeNull();
+    expect(second.button('authorize')).toBeNull();
+  });
+
+  it('offers no actions to someone who may only read', async () => {
+    const { button } = await render(created);
+
+    expect(button('authorize')).toBeNull();
+  });
+
+  it('sends the chosen test token and reads the payment again', async () => {
+    const tokens: string[] = [];
+    const page = await render(created, `/payments/${ID}`, true, {
+      authorize: (_: string, token: string) => {
+        tokens.push(token);
+        return of(detail());
+      },
+    });
+
+    page.button('authorize-decline')!.click();
+    await page.harness.fixture.whenStable();
+
+    expect(tokens).toEqual(['tok_decline']);
+    expect(page.requested).toHaveLength(2);
+  });
+
+  it('explains a conflict and shows the current state', async () => {
+    const page = await render(authorized, `/payments/${ID}`, true, {
+      void: () => throwError(() => new HttpErrorResponse({ status: 409 })),
+    });
+
+    page.button('void')!.click();
+    await page.harness.fixture.whenStable();
+
+    expect(page.element.textContent).toContain('no longer allows that');
+    expect(page.requested).toHaveLength(2);
   });
 });

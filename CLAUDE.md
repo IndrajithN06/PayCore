@@ -81,4 +81,4 @@ The current goal is a demonstrable MVP (see the top of `docs/roadmap.md`); do no
 
 P1 is merged; its two interview questions are open, as are those of earlier steps (`docs/interview-notes.md`). P2 is in progress.
 
-Built: the payment domain (including partial capture and release, ADR 0005), read and create API, Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008), PostgreSQL persistence (ADR 0009). No money command is exposed; a route test enforces this. Every payment query must be scoped to the caller's merchant.
+Built: the payment domain (including partial capture and release, ADR 0005), read and create API, Angular dashboard, Supabase sign-in, merchant isolation (ADR 0008), PostgreSQL persistence (ADR 0009). Authorize and void run against an in-process mock bank (ADR 0013); capture is not exposed yet. A route test lists every endpoint. Every payment query must be scoped to the caller's merchant.

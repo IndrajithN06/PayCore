@@ -7,8 +7,8 @@ namespace PayCore.Api.Tests;
 public class RouteGuardTests(PostgresFixture db)
 {
     /// <summary>
-    /// Fails when an endpoint is added. Money commands must not appear until the
-    /// known domain limitations are fixed, so extend this list deliberately.
+    /// Fails when an endpoint is added, so that a new money command is a deliberate
+    /// change. The bank behind them is a simulation.
     /// </summary>
     [Fact]
     public void Only_the_approved_routes_exist()
@@ -35,7 +35,9 @@ public class RouteGuardTests(PostgresFixture db)
                 "GET /health/ready",
                 "GET /openapi/{documentName}.json",
                 "POST /api/onboarding/merchant",
-                "POST /api/payments"
+                "POST /api/payments",
+                "POST /api/payments/{id:guid}/authorize",
+                "POST /api/payments/{id:guid}/void"
             ],
             routes);
     }

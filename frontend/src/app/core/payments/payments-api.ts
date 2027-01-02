@@ -30,6 +30,17 @@ export class PaymentsApi {
     });
   }
 
+  /** The bank behind this is a simulation; the token chooses its answer. */
+  authorize(id: string, cardToken: 'tok_approve' | 'tok_decline'): Observable<PaymentDetail> {
+    return this.http.post<PaymentDetail>(`/api/payments/${encodeURIComponent(id)}/authorize`, {
+      cardToken,
+    });
+  }
+
+  void(id: string): Observable<PaymentDetail> {
+    return this.http.post<PaymentDetail>(`/api/payments/${encodeURIComponent(id)}/void`, {});
+  }
+
   get(id: string): Observable<PaymentDetail> {
     return this.http.get<PaymentDetail>(`/api/payments/${encodeURIComponent(id)}`);
   }

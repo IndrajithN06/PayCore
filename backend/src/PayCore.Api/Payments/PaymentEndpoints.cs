@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 using PayCore.Api.Auth;
+using PayCore.Infrastructure.Banking;
 
 namespace PayCore.Api.Payments;
 
@@ -70,15 +71,44 @@ public static class PaymentEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        // Money commands against the mock bank. A repeat is refused by the payment's state.
+        payments.MapPost("/{id:guid}/authorize", async (
+                PaymentService service, Guid id, AuthorizeRequest request, CancellationToken cancellationToken) =>
+            {
+                if (!MockBank.IsKnownToken(request.CardToken))
+                {
+                    return Results.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["cardToken"] = [$"Use {MockBank.ApproveToken} or {MockBank.DeclineToken}."]
+                    });
+                }
+
+                return Found(await service.AuthorizeAsync(id, request.CardToken!, cancellationToken));
+            })
+            .RequireAuthorization(MerchantPolicies.Write)
+            .Produces<PaymentDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        payments.MapPost("/{id:guid}/void", async (
+                PaymentService service, Guid id, CancellationToken cancellationToken) =>
+                Found(await service.VoidAsync(id, cancellationToken)))
+            .RequireAuthorization(MerchantPolicies.Write)
+            .Produces<PaymentDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         payments.MapGet("/{id:guid}", async (PaymentService service, Guid id, CancellationToken cancellationToken) =>
             {
-                var payment = await service.FindAsync(id, cancellationToken);
-
-                return payment is null
-                    ? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Payment not found.")
-                    : Results.Ok(payment);
+                return Found(await service.FindAsync(id, cancellationToken));
             })
             .Produces<PaymentDetail>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static IResult Found(PaymentDetail? payment) =>
+        payment is null
+            ? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Payment not found.")
+            : Results.Ok(payment);
 }
