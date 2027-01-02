@@ -169,3 +169,13 @@ within two days, and deferred the recovery features.
 the key on a retry. The larger tests were trimmed to match.
 
 **Result:** 112 domain, 153 API and 73 frontend tests pass.
+
+## MVP: authorize and void (2027-01-02)
+
+**Prompt:** approval of the first branch, with a fix to the retry message, then prepare this one.
+No added scope.
+
+**Built:** an in-process mock bank, authorize and void endpoints, 409 for refused or losing
+commands, and buttons on the payment screen.
+
+**Result:** 112 domain, 163 API and 77 frontend tests pass.

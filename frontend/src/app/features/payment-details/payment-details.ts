@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BehaviorSubject, combineLatest, map, of, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, map, of, switchMap } from 'rxjs';
+import { MembershipService } from '../../core/auth/membership.service';
 import { LoadState, toLoadState } from '../../core/load-state';
 import { PaymentDetail } from '../../core/payments/payment.models';
 import { PaymentsApi } from '../../core/payments/payments-api';
@@ -35,6 +37,9 @@ export class PaymentDetails {
   private readonly api = inject(PaymentsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
+  protected readonly membership = inject(MembershipService);
+  protected readonly busy = signal(false);
+  protected readonly commandError = signal('');
 
   protected readonly state = toSignal(
     combineLatest([this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), this.reload$]).pipe(
@@ -56,6 +61,41 @@ export class PaymentDetails {
   /** A share of the authorization, for drawing the bar. */
   protected share(part: number, authorized: number): number {
     return authorized === 0 ? 0 : (part / authorized) * 100;
+  }
+
+  protected authorize(id: string, cardToken: 'tok_approve' | 'tok_decline'): void {
+    this.run(() => this.api.authorize(id, cardToken));
+  }
+
+  protected voidPayment(id: string): void {
+    this.run(() => this.api.void(id));
+  }
+
+  /** Whatever happens, the payment is read again: the server says what is true. */
+  private run(command: () => Observable<PaymentDetail>): void {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.commandError.set('');
+
+    command().subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy.set(false);
+        this.commandError.set(
+          error.status === 409
+            ? 'This payment changed or no longer allows that. Its current state is shown.'
+            : error.status === 403
+              ? 'Your role cannot do that.'
+              : 'No answer received. Check the state shown before trying again.',
+        );
+        this.reload();
+      },
+    });
   }
 
   protected reload(): void {

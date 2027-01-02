@@ -65,6 +65,55 @@
           </div>
         }
       </div>
+      @if (commandError()) {
+        <div class="notice notice--critical" role="alert">
+          <app-icon name="alert" />
+          <div>{{ commandError() }}</div>
+        </div>
+      }
+      @if (
+        membership.canCreate() &&
+        (payment.status === 'Created' || payment.status === 'Authorized') &&
+        payment.pendingCaptureAmount === 0 &&
+        !payment.captureNeedsReconciliation
+      ) {
+        <section class="card">
+          <div class="card__header"><h2>Actions</h2></div>
+          <div class="card__body">
+            @if (payment.status === 'Created') {
+              <button
+                type="button"
+                class="button button--primary"
+                data-testid="authorize"
+                [disabled]="busy()"
+                (click)="authorize(payment.id, 'tok_approve')"
+              >
+                Authorize
+              </button>
+              <button
+                type="button"
+                class="button"
+                data-testid="authorize-decline"
+                [disabled]="busy()"
+                (click)="authorize(payment.id, 'tok_decline')"
+              >
+                Simulate a decline
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="button"
+                data-testid="void"
+                [disabled]="busy()"
+                (click)="voidPayment(payment.id)"
+              >
+                Void
+              </button>
+            }
+            <p class="footnote">Simulated bank: no real money is held or moved.</p>
+          </div>
+        </section>
+      }
       @if (payment.pendingCaptureAmount > 0) {
         <div class="notice notice--warning">
           <app-icon name="clock" />

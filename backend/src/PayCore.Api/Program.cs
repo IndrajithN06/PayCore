@@ -2,11 +2,13 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using PayCore.Api.Auth;
 using PayCore.Api.Dashboard;
+using PayCore.Api.Errors;
 using PayCore.Api.Health;
 using PayCore.Api.Merchants;
 using PayCore.Api.Payments;
 using PayCore.Api.Persistence;
 using PayCore.Api.Security;
+using PayCore.Infrastructure.Banking;
 using PayCore.Infrastructure.Merchants;
 using PayCore.Infrastructure.Payments;
 using PayCore.Infrastructure.Persistence;
@@ -30,6 +32,9 @@ LocalDatabaseGuard.Check(
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
+// A simulation, not a real provider.
+builder.Services.AddSingleton<MockBank>();
 // Otherwise Development turns an unreadable request into a 500 instead of a 400.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
