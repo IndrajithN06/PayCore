@@ -22,3 +22,8 @@ A provider call and a database transaction cannot be committed together.
 - Refunds and reversals, and multiple partial captures.
 - Merchant webhooks, risk scoring, settlement file matching.
 - One-click anonymous demo and deployment.
+
+## Smaller gaps found in the MVP
+- A message instead of a blank page when Supabase cannot be reached.
+- A "waking the server" message for a sleeping free host.
+- A database rule that every captured payment has a posting.

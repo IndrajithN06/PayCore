@@ -189,3 +189,11 @@ data now posts its captures too.
 
 **Result:** 115 domain, 185 API and 80 frontend tests pass. Not tried in a browser: Supabase was
 unreachable.
+
+## MVP: freeze and hand-over (2027-01-02)
+
+**Prompt:** freeze features; write the README, a demo script and a deployment report.
+
+**Built:** documentation only. The API was published and started in Production mode locally.
+
+**Not done:** browser test, CI and deployment; GitHub and Supabase were unreachable.
