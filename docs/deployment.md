@@ -11,7 +11,8 @@ day, and stop if any service asks for a card or a paid plan.
 | Frontend production build | Works |
 | Secrets in tracked files or history | None found |
 | Known vulnerable packages (NuGet, npm) | None on this date |
-| Dockerfile and hosting files | **Not in the repository; the ones below are untested** |
+| Container image (`backend/Dockerfile`) | Builds; run locally in Production mode: health 200, no token 401, unknown Host 400 |
+| `vercel.json` | **Not added yet:** it needs the API's address. The draft below is untested |
 | MVP branches merged, with CI passing | Done |
 | Browser test of the whole flow | Passed locally with a stand-in for sign-in; real Supabase sign-in checked separately |
 | Sign-in for visitors | **Not solved** (see blockers) |
@@ -48,25 +49,7 @@ Optional: `Supabase__Audience`, `RateLimits__Reads`, `RateLimits__Writes`, `Rate
 
 **Vercel (build)**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (the publishable key only).
 
-## Files to add first
-`backend/Dockerfile`
-```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY . .
-RUN dotnet publish src/PayCore.Api/PayCore.Api.csproj -c Release -o /app
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-WORKDIR /app
-COPY --from=build /app .
-USER $APP_UID
-ENTRYPOINT ["dotnet", "PayCore.Api.dll"]
-```
-`backend/.dockerignore`
-```
-**/bin
-**/obj
-```
+## File to add after the API exists
 `frontend/vercel.json`
 ```json
 {
@@ -94,7 +77,7 @@ event handlers would be blocked by it.
 
 ## Steps
 1. Start from `main`, with CI passing.
-2. Add the files above on a branch. Test the image locally: `docker build backend`.
+2. After creating the Render service, add `frontend/vercel.json` with its address, through a pull request.
 3. **Database first.** In Supabase's SQL editor, run `docs/database/app-role.sql` only if the
    `paycore_app` role does not exist yet. Then, from your machine:
 
@@ -122,7 +105,7 @@ event handlers would be blocked by it.
 
 ## Blockers
 1. The full money flow has not been run with a real Supabase sign-in.
-2. The hosting files are untested.
+2. `vercel.json` is not written yet and hosting itself is untested.
 3. The Supabase database does not yet have the new tables or grants.
 4. **Visitors cannot register:** confirmation email reaches only your team. Choose one: a demo
    account you create in the Supabase dashboard and share on request (it can create data, all
