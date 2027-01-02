@@ -11,6 +11,7 @@ PostgreSQL, schema `paycore`, created by EF Core migrations. Money is `bigint` p
 | `capture_attempts` | every capture instruction and report | (`payment_id`, `reference`) |
 | `release_attempts` | every release instruction | (`payment_id`, `reference`) |
 | `capture_lookups` | provider lookups that resolved a dispute | `id`; `payment_id` |
+| `idempotency_keys` | the answer given for a key; written once | (`merchant_id`, `operation`, `key`) |
 
 - **Order:** `sequence` keeps attempts as they were added; the domain reads "latest" from it.
 - **Deletes:** every foreign key is `RESTRICT`. Nothing financial can be removed by accident.

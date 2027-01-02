@@ -1,4 +1,5 @@
 using PayCore.Domain.Payments;
+using PayCore.Infrastructure.Payments;
 
 namespace PayCore.Api.Payments;
 
@@ -50,6 +51,15 @@ public record ReleaseAttemptResponse(
 
 // Nullable, so that a missing field is reported as missing instead of becoming zero.
 public record CreatePaymentRequest(Guid? OrderId, long? Amount, string? Currency);
+
+public abstract record CreateResult
+{
+    /// <summary>The stored response, new or replayed.</summary>
+    public sealed record Answer(IdempotencyRecord Record, bool Replayed) : CreateResult;
+
+    /// <summary>The key was used before for a different request.</summary>
+    public sealed record KeyReused : CreateResult;
+}
 
 /// <summary>A list request that has already been checked.</summary>
 public record PaymentListQuery(PaymentStatus? Status, int Page, int PageSize);

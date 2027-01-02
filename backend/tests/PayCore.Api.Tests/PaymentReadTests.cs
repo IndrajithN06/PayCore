@@ -280,6 +280,13 @@ public class PaymentReadTests(PostgresFixture db)
 
         public Task AddAsync(Guid merchantId, Payment payment, CancellationToken cancellationToken) => throw Broken();
 
+        public Task<bool> TryAddAsync(
+            Guid merchantId, Payment payment, IdempotencyRecord record, CancellationToken cancellationToken) =>
+            throw Broken();
+
+        public Task<IdempotencyRecord?> FindKeyAsync(
+            Guid merchantId, string operation, string key, CancellationToken cancellationToken) => throw Broken();
+
         public Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken) => throw Broken();
 
         public Task<PaymentPage> ListAsync(

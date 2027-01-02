@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Persistence;
 
@@ -17,6 +18,33 @@ public class PostgresPaymentStore(PayCoreDbContext db) : IPaymentStore
         // One transaction covers the payment and all its attempts.
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<bool> TryAddAsync(
+        Guid merchantId, Payment payment, IdempotencyRecord record, CancellationToken cancellationToken)
+    {
+        db.IdempotencyKeys.Add(record);
+
+        try
+        {
+            // One SaveChanges is one transaction: the payment and the key commit together.
+            await AddAsync(merchantId, payment, cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: PayCoreDbContext.IdempotencyPrimaryKey
+        })
+        {
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    public Task<IdempotencyRecord?> FindKeyAsync(
+        Guid merchantId, string operation, string key, CancellationToken cancellationToken) =>
+        db.IdempotencyKeys.AsNoTracking().SingleOrDefaultAsync(
+            r => r.MerchantId == merchantId && r.Operation == operation && r.Key == key, cancellationToken);
 
     public Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken) =>
         OwnedBy(merchantId)

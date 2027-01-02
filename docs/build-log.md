@@ -153,3 +153,19 @@ a remote database in Development, and these records.
 `127.0.0.1` brought it to about three.
 
 **Result:** 112 domain and 133 API tests pass.
+
+## P2 idempotency (2027-01-01)
+
+**Prompt:** design production-quality idempotency, plan only.
+
+**Proposed:** several revisions with leases, fencing, provider recovery and a check-status endpoint,
+followed by failing tests for them.
+
+**What I changed:** I pushed on provider consistency, ledger constraints, conflicting reports,
+discarding a pending request and race safety. Then I changed the goal to an MVP I can demonstrate
+within two days, and deferred the recovery features.
+
+**Built:** idempotent payment creation in one transaction, the key table, and the dashboard reusing
+the key on a retry. The larger tests were trimmed to match.
+
+**Result:** 112 domain, 153 API and 73 frontend tests pass.

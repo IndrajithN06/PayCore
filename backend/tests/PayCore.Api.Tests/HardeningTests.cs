@@ -93,6 +93,8 @@ public class HardeningTests(PostgresFixture db)
         using var api = Limited(db);
         var client = api.CreateClient();
 
+        // The same key each time: a replay counts against the limit like any other write.
+        client.DefaultRequestHeaders.Add("Idempotency-Key", "rate-limit-test");
         var first = await client.PostAsJsonAsync("/api/payments", NewPayment);
         var second = await client.PostAsJsonAsync("/api/payments", NewPayment);
 

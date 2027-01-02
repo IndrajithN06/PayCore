@@ -96,9 +96,7 @@ public class PersistenceTests(PostgresFixture db)
         using (var first = new ApiFactory(db, database: database) { OwnerId = owner })
         {
             first.AddMerchant("Shop", owner);
-            var response = await first.CreateClient().PostAsync("/api/payments", new StringContent(
-                $$"""{ "orderId": "{{Guid.NewGuid()}}", "amount": 200000, "currency": "INR" }""",
-                System.Text.Encoding.UTF8, "application/json"));
+            var response = await first.CreateClient().Create(Idempotency.NewKey());
             id = Guid.Parse(response.Headers.Location!.OriginalString.Split('/')[^1]);
         }
 

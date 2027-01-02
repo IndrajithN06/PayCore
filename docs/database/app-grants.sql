@@ -25,6 +25,9 @@ GRANT SELECT, INSERT, UPDATE ON
     paycore.capture_lookups
 TO paycore_app;
 
+-- Written once and never changed.
+GRANT SELECT, INSERT ON paycore.idempotency_keys TO paycore_app;
+
 -- Row level security denies by default, so the API's role needs a policy on each table.
 -- The policy does not separate merchants; the API does that in every query.
 DROP POLICY IF EXISTS paycore_app_access ON paycore.merchants;
@@ -33,6 +36,7 @@ DROP POLICY IF EXISTS paycore_app_access ON paycore.payments;
 DROP POLICY IF EXISTS paycore_app_access ON paycore.capture_attempts;
 DROP POLICY IF EXISTS paycore_app_access ON paycore.release_attempts;
 DROP POLICY IF EXISTS paycore_app_access ON paycore.capture_lookups;
+DROP POLICY IF EXISTS paycore_app_access ON paycore.idempotency_keys;
 
 CREATE POLICY paycore_app_access ON paycore.merchants TO paycore_app USING (true) WITH CHECK (true);
 CREATE POLICY paycore_app_access ON paycore.merchant_users TO paycore_app USING (true) WITH CHECK (true);
@@ -40,5 +44,6 @@ CREATE POLICY paycore_app_access ON paycore.payments TO paycore_app USING (true)
 CREATE POLICY paycore_app_access ON paycore.capture_attempts TO paycore_app USING (true) WITH CHECK (true);
 CREATE POLICY paycore_app_access ON paycore.release_attempts TO paycore_app USING (true) WITH CHECK (true);
 CREATE POLICY paycore_app_access ON paycore.capture_lookups TO paycore_app USING (true) WITH CHECK (true);
+CREATE POLICY paycore_app_access ON paycore.idempotency_keys TO paycore_app USING (true) WITH CHECK (true);
 
 COMMIT;

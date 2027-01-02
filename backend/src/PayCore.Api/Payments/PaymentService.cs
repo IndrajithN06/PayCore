@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using PayCore.Api.Auth;
 using PayCore.Api.Dashboard;
 using PayCore.Domain.Payments;
@@ -90,23 +93,65 @@ public class PaymentService(IPaymentStore store, CurrentMerchant merchant, TimeP
         return errors;
     }
 
+    public static bool IsValidKey(string? key) =>
+        key is { Length: > 0 and <= IdempotencyRecord.MaxKeyLength } && key.All(c => c is > ' ' and <= '~');
+
     /// <summary>
-    /// Records a new payment. No money moves. There is no idempotency yet, so
-    /// sending the same request twice creates two payments.
+    /// Records a new payment, once per key. No money moves. The request must
+    /// already have passed <see cref="Validate(CreatePaymentRequest)"/>.
     /// </summary>
-    public async Task<PaymentSummary> CreateAsync(
-        CreatePaymentRequest request, CancellationToken cancellationToken)
+    public async Task<CreateResult> CreateAsync(
+        CreatePaymentRequest request, string key, JsonSerializerOptions json, CancellationToken cancellationToken)
     {
+        const string operation = "payments.create";
+        var merchantId = await merchant.RequireIdAsync();
+        var hash = Fingerprint(operation, request);
+
+        var earlier = await store.FindKeyAsync(merchantId, operation, key, cancellationToken);
+        if (earlier is not null)
+        {
+            return Replay(earlier, hash);
+        }
+
         // PostgreSQL keeps microseconds, so drop the rest now and reads match this response.
         var now = time.GetUtcNow();
         var createdAt = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerMicrosecond), now.Offset);
 
         var payment = Payment.Create(
             request.OrderId!.Value, request.Amount!.Value, request.Currency!, createdAt);
-        await store.AddAsync(await merchant.RequireIdAsync(), payment, cancellationToken);
+        var record = new IdempotencyRecord
+        {
+            MerchantId = merchantId,
+            Operation = operation,
+            Key = key,
+            RequestHash = hash,
+            PaymentId = payment.Id,
+            ResponseStatus = StatusCodes.Status201Created,
+            ResponseBody = JsonSerializer.Serialize(payment.ToSummary(), json),
+            CreatedAt = createdAt
+        };
 
-        return payment.ToSummary();
+        if (await store.TryAddAsync(merchantId, payment, record, cancellationToken))
+        {
+            return new CreateResult.Answer(record, Replayed: false);
+        }
+
+        // Another request committed this key while we were working. Ours saved nothing.
+        var winner = await store.FindKeyAsync(merchantId, operation, key, cancellationToken)
+            ?? throw new InvalidOperationException("The key is taken but cannot be read.");
+        return Replay(winner, hash);
     }
+
+    private static CreateResult Replay(IdempotencyRecord record, string hash) =>
+        record.RequestHash == hash
+            ? new CreateResult.Answer(record, Replayed: true)
+            : new CreateResult.KeyReused();
+
+    // Built from the checked values, so spacing, field order and letter case do not matter.
+    private static string Fingerprint(string operation, CreatePaymentRequest request) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(
+            CultureInfo.InvariantCulture,
+            $"v1|{operation}|{request.OrderId:D}|{request.Amount}|{request.Currency}"))));
 
     public async Task<DashboardSummary> SummarizeAsync(CancellationToken cancellationToken)
     {

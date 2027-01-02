@@ -56,6 +56,9 @@ export class NewPayment {
     orderId: new FormControl('', { nonNullable: true }),
   });
 
+  /** The last thing asked for, kept until the server gives a final answer. */
+  private attempt: { input: string; key: string; orderId: string } | null = null;
+
   protected submit(): void {
     const { amount, orderId } = this.form.getRawValue();
     const paise = toPaise(amount);
@@ -64,14 +67,24 @@ export class NewPayment {
       this.error.set('Enter an amount above zero, with at most two decimals.');
       return;
     }
-    // There are no idempotency keys yet, so a second click must not send again.
     if (this.busy()) {
       return;
     }
     this.busy.set(true);
 
+    // The same input again is a retry: it must carry the same key and the same order ID,
+    // or the server would take it for a new payment.
+    const input = JSON.stringify([paise, orderId.trim()]);
+    if (this.attempt?.input !== input) {
+      this.attempt = {
+        input,
+        key: crypto.randomUUID(),
+        orderId: orderId.trim() || crypto.randomUUID(),
+      };
+    }
+
     this.api
-      .create({ orderId: orderId.trim() || crypto.randomUUID(), amount: paise, currency: 'INR' })
+      .create({ orderId: this.attempt.orderId, amount: paise, currency: 'INR' }, this.attempt.key)
       .subscribe({
         next: (payment) => void this.router.navigate(['/payments', payment.id]),
         error: (error: HttpErrorResponse) => {
@@ -83,7 +96,7 @@ export class NewPayment {
                 ? 'Your role cannot create payments.'
                 : error.status === 429
                   ? 'Too many requests. Nothing was created. Wait a minute, then try again.'
-                  : 'The result is unknown. Check the list before trying again.',
+                  : 'No answer received. Press Create payment again without changing anything. If you change the form, close it or refresh the page, check the payments list first: a payment may already exist.',
           );
         },
       });

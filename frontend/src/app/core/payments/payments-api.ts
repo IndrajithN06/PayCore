@@ -23,8 +23,11 @@ export class PaymentsApi {
     return this.http.get<PaymentList>('/api/payments', { params });
   }
 
-  create(request: CreatePaymentRequest): Observable<PaymentSummary> {
-    return this.http.post<PaymentSummary>('/api/payments', request);
+  /** Sending the same key and request again returns the first answer. */
+  create(request: CreatePaymentRequest, idempotencyKey: string): Observable<PaymentSummary> {
+    return this.http.post<PaymentSummary>('/api/payments', request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   get(id: string): Observable<PaymentDetail> {

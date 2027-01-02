@@ -10,6 +10,17 @@ public interface IPaymentStore
 {
     Task AddAsync(Guid merchantId, Payment payment, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Saves the payment and the answer given for its key, both or neither.
+    /// False, with nothing saved, if that key has already been used.
+    /// </summary>
+    Task<bool> TryAddAsync(
+        Guid merchantId, Payment payment, IdempotencyRecord record, CancellationToken cancellationToken);
+
+    /// <summary>What this merchant was already told for a key, or null.</summary>
+    Task<IdempotencyRecord?> FindKeyAsync(
+        Guid merchantId, string operation, string key, CancellationToken cancellationToken);
+
     /// <summary>The whole payment with its history, or null if this merchant has no such payment.</summary>
     Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken);
 
