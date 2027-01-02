@@ -31,12 +31,14 @@ public class RouteGuardTests(PostgresFixture db)
                 "GET /api/me",
                 "GET /api/payments",
                 "GET /api/payments/{id:guid}",
+                "GET /api/payments/{id:guid}/ledger",
                 "GET /health",
                 "GET /health/ready",
                 "GET /openapi/{documentName}.json",
                 "POST /api/onboarding/merchant",
                 "POST /api/payments",
                 "POST /api/payments/{id:guid}/authorize",
+                "POST /api/payments/{id:guid}/capture",
                 "POST /api/payments/{id:guid}/void"
             ],
             routes);

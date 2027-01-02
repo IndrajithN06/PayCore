@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Merchants;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Payments;
@@ -21,6 +22,9 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
     /// <summary>Named, so that a clash on it can be told apart from other errors.</summary>
     public const string IdempotencyPrimaryKey = "pk_idempotency_keys";
 
+    /// <summary>Allows one posting of each kind for a payment.</summary>
+    public const string LedgerOncePerPayment = "ux_ledger_transactions_payment_kind";
+
     /// <summary>Column only: the domain payment does not know its merchant.</summary>
     public const string MerchantId = "MerchantId";
 
@@ -36,6 +40,8 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
     public DbSet<Payment> Payments => Set<Payment>();
 
     public DbSet<IdempotencyRecord> IdempotencyKeys => Set<IdempotencyRecord>();
+
+    public DbSet<LedgerTransaction> LedgerTransactions => Set<LedgerTransaction>();
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -55,6 +61,9 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
         builder.Properties<ReleaseStatus>().HaveConversion<string>().HaveMaxLength(32);
         builder.Properties<AttemptStatus>().HaveConversion<string>().HaveMaxLength(32);
         builder.Properties<MerchantRole>().HaveConversion<string>().HaveMaxLength(32);
+        builder.Properties<LedgerAccount>().HaveConversion<string>().HaveMaxLength(32);
+        builder.Properties<EntryDirection>().HaveConversion<string>().HaveMaxLength(32);
+        builder.Properties<LedgerKind>().HaveConversion<string>().HaveMaxLength(32);
     }
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -186,6 +195,38 @@ public class PayCoreDbContext(DbContextOptions<PayCoreDbContext> options) : DbCo
             record.Property(r => r.CreatedAt);
             record.HasOne<Merchant>().WithMany().HasForeignKey(r => r.MerchantId).OnDelete(DeleteBehavior.Restrict);
             record.HasOne<Payment>().WithMany().HasForeignKey(r => r.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Balance is checked by a database trigger, added in the migration.
+        model.Entity<LedgerTransaction>(ledger =>
+        {
+            ledger.ToTable("ledger_transactions", t =>
+                t.HasCheckConstraint("ck_ledger_transactions_amount", "amount > 0"));
+            ledger.Property(t => t.Id).ValueGeneratedNever();
+            ledger.Property(t => t.MerchantId);
+            ledger.Property(t => t.PaymentId);
+            ledger.Property(t => t.AttemptReference);
+            ledger.Property(t => t.Kind);
+            ledger.Property(t => t.Amount);
+            ledger.Property(t => t.Currency).HasMaxLength(3).IsFixedLength();
+            ledger.Property(t => t.CreatedAt);
+            ledger.HasIndex(t => new { t.PaymentId, t.Kind }).IsUnique().HasDatabaseName(LedgerOncePerPayment);
+            ledger.HasOne<Merchant>().WithMany().HasForeignKey(t => t.MerchantId).OnDelete(DeleteBehavior.Restrict);
+            // A posting must belong to a capture attempt of that same payment.
+            ledger.HasOne<CaptureAttempt>().WithMany()
+                .HasForeignKey(t => new { t.PaymentId, t.AttemptReference }).OnDelete(DeleteBehavior.Restrict);
+
+            ledger.OwnsMany(t => t.Entries, entry =>
+            {
+                entry.ToTable("ledger_entries", t =>
+                    t.HasCheckConstraint("ck_ledger_entries_amount", "amount > 0"));
+                entry.WithOwner().HasForeignKey("TransactionId");
+                entry.Property<int>("LineNumber").ValueGeneratedOnAdd();
+                entry.HasKey("TransactionId", "LineNumber");
+                entry.Property(e => e.Account);
+                entry.Property(e => e.Direction);
+                entry.Property(e => e.Amount);
+            });
         });
 
         UseSnakeCaseColumns(model);

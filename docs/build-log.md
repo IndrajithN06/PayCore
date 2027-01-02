@@ -179,3 +179,13 @@ No added scope.
 commands, and buttons on the payment screen.
 
 **Result:** 112 domain, 163 API and 77 frontend tests pass.
+
+## MVP: capture and ledger (2027-01-02)
+
+**Prompt:** capture with a basic double-entry ledger, atomic, reusing the domain, no added scope.
+
+**Built:** capture endpoint, ledger with a balance trigger, ledger view and capture form. Sample
+data now posts its captures too.
+
+**Result:** 115 domain, 185 API and 80 frontend tests pass. Not tried in a browser: Supabase was
+unreachable.

@@ -57,6 +57,21 @@ export interface PaymentDetail extends PaymentSummary {
   releaseAttempts: ReleaseAttempt[];
 }
 
+export interface LedgerEntry {
+  account: 'ProviderClearing' | 'MerchantPayable';
+  direction: 'Debit' | 'Credit';
+  amount: number;
+}
+
+export interface LedgerTransaction {
+  id: string;
+  kind: 'Capture';
+  amount: number;
+  currency: string;
+  createdAt: string;
+  entries: LedgerEntry[];
+}
+
 export interface CurrencyTotal {
   currency: string;
   grossCaptured: number;

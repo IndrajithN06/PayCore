@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CreatePaymentRequest,
+  LedgerTransaction,
   PaymentDetail,
   PaymentList,
   PaymentListQuery,
@@ -39,6 +40,17 @@ export class PaymentsApi {
 
   void(id: string): Observable<PaymentDetail> {
     return this.http.post<PaymentDetail>(`/api/payments/${encodeURIComponent(id)}/void`, {});
+  }
+
+  /** Takes all or part of the hold; the rest is released. */
+  capture(id: string, amount: number): Observable<PaymentDetail> {
+    return this.http.post<PaymentDetail>(`/api/payments/${encodeURIComponent(id)}/capture`, {
+      amount,
+    });
+  }
+
+  ledger(id: string): Observable<LedgerTransaction[]> {
+    return this.http.get<LedgerTransaction[]>(`/api/payments/${encodeURIComponent(id)}/ledger`);
   }
 
   get(id: string): Observable<PaymentDetail> {

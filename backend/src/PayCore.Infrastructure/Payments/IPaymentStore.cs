@@ -1,3 +1,4 @@
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 
 namespace PayCore.Infrastructure.Payments;
@@ -20,6 +21,13 @@ public interface IPaymentStore
     /// <summary>What this merchant was already told for a key, or null.</summary>
     Task<IdempotencyRecord?> FindKeyAsync(
         Guid merchantId, string operation, string key, CancellationToken cancellationToken);
+
+    /// <summary>Adds a posting to be written by the next <see cref="SaveAsync"/>.</summary>
+    void AddPosting(LedgerTransaction posting);
+
+    /// <summary>This merchant's postings for one payment, oldest first.</summary>
+    Task<IReadOnlyList<LedgerTransaction>> ListPostingsAsync(
+        Guid merchantId, Guid paymentId, CancellationToken cancellationToken);
 
     /// <summary>The whole payment with its history, or null if this merchant has no such payment.</summary>
     Task<Payment?> FindAsync(Guid merchantId, Guid id, CancellationToken cancellationToken);

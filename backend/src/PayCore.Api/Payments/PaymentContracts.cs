@@ -1,3 +1,4 @@
+using PayCore.Domain.Ledger;
 using PayCore.Domain.Payments;
 using PayCore.Infrastructure.Payments;
 
@@ -54,6 +55,26 @@ public record CreatePaymentRequest(Guid? OrderId, long? Amount, string? Currency
 
 /// <summary>A test token such as <c>tok_approve</c>. Never a card number.</summary>
 public record AuthorizeRequest(string? CardToken);
+
+// Nullable, so that a missing amount is reported as missing instead of becoming zero.
+public record CaptureRequest(long? Amount);
+
+public abstract record CaptureResult
+{
+    public sealed record Captured(PaymentDetail Payment) : CaptureResult;
+
+    public sealed record MoreThanHeld(long Held) : CaptureResult;
+}
+
+public record LedgerTransactionResponse(
+    Guid Id,
+    LedgerKind Kind,
+    long Amount,
+    string Currency,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<LedgerEntryResponse> Entries);
+
+public record LedgerEntryResponse(LedgerAccount Account, EntryDirection Direction, long Amount);
 
 public abstract record CreateResult
 {

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PayCore.Domain.Payments;
+using PayCore.Infrastructure.Persistence;
 
 namespace PayCore.Api.Errors;
 
@@ -19,6 +21,11 @@ public class ConflictExceptionHandler(IProblemDetailsService problems) : IExcept
             // The row version changed between reading and saving. Nothing was saved.
             DbUpdateConcurrencyException =>
                 "Someone else changed this payment. Reload it and try again.",
+            // Two captures raced and the other one posted first. Nothing of ours was saved.
+            DbUpdateException
+            {
+                InnerException: PostgresException { ConstraintName: PayCoreDbContext.LedgerOncePerPayment }
+            } => "This payment has already been captured. Reload it.",
             InvalidPaymentTransitionException refused => refused.Message,
             InvalidReleaseTransitionException refused => refused.Message,
             _ => null

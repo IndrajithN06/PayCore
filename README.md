@@ -40,7 +40,12 @@ Authorize and void use `MockBank`, which runs inside the API, approves or declin
 holds no money. It is not a provider integration, and a real one could not be saved in one
 transaction like this ([decision 0013](docs/decisions/0013-mock-bank.md)).
 
+## Money and the ledger
+A capture takes all or part of the hold once, releases the rest and posts balanced debit and credit
+lines in the same transaction. The database refuses a posting that does not balance
+([decision 0014](docs/decisions/0014-capture-and-ledger.md)).
+
 ## Not built yet
 
-Capture and refund over the API, orders, the ledger, webhooks, risk scoring, settlement matching, inviting more users and
+Refunds over the API, orders, webhooks, risk scoring, settlement matching, inviting more users and
 deployment. The payment domain already models capture and release, but nothing calls it yet.
