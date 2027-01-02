@@ -197,3 +197,14 @@ unreachable.
 **Built:** documentation only. The API was published and started in Production mode locally.
 
 **Not done:** browser test, CI and deployment; GitHub and Supabase were unreachable.
+
+## MVP: release (2027-01-03)
+
+**Prompt:** drive the release: connectivity, real sign-in, one pull request per branch, merge only
+with my approval.
+
+**Done:** the end-to-end browser test passed with a sign-in stand-in while the network was down.
+Real Supabase sign-in, session restore and reload were then checked. The three code branches were
+pushed, passed CI and were merged one at a time.
+
+**Found along the way:** the network passed IPv6 but not IPv4, which GitHub and Supabase need.

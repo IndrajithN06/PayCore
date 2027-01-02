@@ -1,6 +1,6 @@
 # Deployment report
 
-Written 2027-01-02. **Nothing has been deployed.** Free-tier terms change: check them again on the
+Written 2027-01-02, updated 2027-01-03. **Nothing has been deployed.** Free-tier terms change: check them again on the
 day, and stop if any service asks for a card or a paid plan.
 
 ## Readiness: not ready yet
@@ -12,7 +12,8 @@ day, and stop if any service asks for a card or a paid plan.
 | Secrets in tracked files or history | None found |
 | Known vulnerable packages (NuGet, npm) | None on this date |
 | Dockerfile and hosting files | **Not in the repository; the ones below are untested** |
-| Branches merged, CI, browser test | **Not done** |
+| MVP branches merged, with CI passing | Done |
+| Browser test of the whole flow | Passed locally with a stand-in for sign-in; real Supabase sign-in checked separately |
 | Sign-in for visitors | **Not solved** (see blockers) |
 
 ## Recommended free architecture
@@ -92,7 +93,7 @@ The content policy must be checked in the browser console; a build step that inl
 event handlers would be blocked by it.
 
 ## Steps
-1. Merge the branches in order, each after CI passes.
+1. Start from `main`, with CI passing.
 2. Add the files above on a branch. Test the image locally: `docker build backend`.
 3. **Database first.** In Supabase's SQL editor, run `docs/database/app-role.sql` only if the
    `paycore_app` role does not exist yet. Then, from your machine:
@@ -120,7 +121,7 @@ event handlers would be blocked by it.
 **Rollback:** redeploy the previous commit. The new migrations only add tables.
 
 ## Blockers
-1. Three branches are unmerged, without CI or a browser test.
+1. The full money flow has not been run with a real Supabase sign-in.
 2. The hosting files are untested.
 3. The Supabase database does not yet have the new tables or grants.
 4. **Visitors cannot register:** confirmation email reaches only your team. Choose one: a demo

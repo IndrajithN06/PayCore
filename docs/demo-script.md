@@ -1,6 +1,7 @@
 # Demo script (about 5 minutes)
 
-Rehearse it once before showing anyone: these steps have not yet all been run in a browser.
+Rehearse it once before showing anyone. Steps 2 to 6 and the decline were run in a browser on
+2027-01-02, with a local stand-in for sign-in.
 
 ## Before
 Internet connection (sign-in uses Supabase) and Docker running.
